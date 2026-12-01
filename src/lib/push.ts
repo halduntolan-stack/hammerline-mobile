@@ -1,0 +1,95 @@
+/**
+ * Push bildirimleri (Expo Notifications).
+ *
+ * Sunucu, teklifi geçilen kullanıcıya /api/push/register ile kaydedilen Expo
+ * push token'ına bildirim yollar. Bu dosya:
+ *  1) İzin isteyip Expo push token'ı alır,
+ *  2) token'ı sunucuya (Bearer oturum) kaydeder,
+ *  3) ön planda bildirimin gösterilmesi için handler kurar.
+ *
+ * Not: `expo-notifications` paketi kurulu değilse (veya Expo Go kısıtı varsa)
+ * tüm adımlar sessizce atlanır; uygulamanın geri kalanı etkilenmez.
+ * Kurulum: `npx expo install expo-notifications`
+ */
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
+
+import { API_URL } from './config';
+
+// Dinamik yükleme: paket yoksa derleme/çalışma kırılmasın.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let Notifications: any = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
+  Notifications = require('expo-notifications');
+} catch {
+  Notifications = null;
+}
+
+export function configureNotificationHandler(): void {
+  if (!Notifications?.setNotificationHandler) return;
+  try {
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: false,
+      }),
+    });
+  } catch {
+    /* yoksay */
+  }
+}
+
+export async function registerForPushNotifications(authToken: string | null): Promise<void> {
+  if (!Notifications || !authToken) return;
+  try {
+    const existing = await Notifications.getPermissionsAsync();
+    let status: string = existing?.status ?? 'undetermined';
+    if (status !== 'granted') {
+      const asked = await Notifications.requestPermissionsAsync();
+      status = asked?.status ?? 'undetermined';
+    }
+    if (status !== 'granted') return;
+
+    const projectId =
+      Constants?.expoConfig?.extra?.eas?.projectId ??
+      (Constants as any)?.easConfig?.projectId;
+
+    const result = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
+    const pushToken: string | undefined = result?.data;
+    if (!pushToken) return;
+
+    await fetch(`${API_URL}/api/push/register`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${authToken}`,
+      },
+      body: JSON.stringify({ token: pushToken, platform: Platform.OS }),
+    });
+
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('default', {
+        name: 'Bildirimler',
+        importance: Notifications.AndroidImportance?.HIGH ?? 4,
+      });
+    }
+  } catch {
+    // Sessiz: bildirim izni/token alınamazsa uygulama çalışmaya devam eder.
+  }
+}
+
+/** Uygulama açılışında (onboarding) bildirim izni istemek için. */
+export async function requestNotificationPermission(): Promise<boolean> {
+  if (!Notifications) return false;
+  try {
+    const current = await Notifications.getPermissionsAsync();
+    if (current?.status === 'granted') return true;
+    const asked = await Notifications.requestPermissionsAsync();
+    return asked?.status === 'granted';
+  } catch {
+    return false;
+  }
+}

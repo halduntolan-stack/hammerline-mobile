@@ -1,0 +1,255 @@
+import { useRouter } from 'expo-router';
+import { Image } from 'expo-image';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+
+import { Colors, Radius, Shadow, Spacing, Typography } from '@/constants/theme';
+import { resolveMediaUrl } from '@/lib/config';
+import { formatMoney, formatCountdown, computeCountdown } from '@/lib/format';
+import { useI18n, locales, type Locale } from '@/lib/i18n';
+import type { Auction, Lot } from '@/lib/types';
+
+import { AppText } from './ui/text';
+import { Badge } from './ui/feedback';
+
+export function GlobalBrand({ compact = false }: { compact?: boolean }) {
+  return (
+    <View style={styles.brand}>
+      <AppText variant={compact ? 'subtitle' : 'title'} color={Colors.cream} style={styles.brandName}>
+        HAMMERLINE
+      </AppText>
+      <View style={styles.brandRow}>
+        <View style={styles.rule} />
+        <AppText variant="tiny" color={Colors.gold} style={styles.brandGlobal}>
+          GLOBAL
+        </AppText>
+      </View>
+    </View>
+  );
+}
+
+export function LanguagePicker({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { locale, setLocale, t } = useI18n();
+  const names: Record<Locale, string> = { en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español' };
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose}>
+        <View style={styles.sheet} onStartShouldSetResponder={() => true}>
+          <AppText variant="subtitle" color={Colors.cream} style={{ marginBottom: Spacing.md }}>
+            {t('common.language')}
+          </AppText>
+          {locales.map((code) => (
+            <Pressable
+              key={code}
+              style={[styles.langRow, locale === code && styles.langRowActive]}
+              onPress={() => {
+                setLocale(code);
+                onClose();
+              }}>
+              <AppText variant="body" color={Colors.cream}>
+                {names[code]}
+              </AppText>
+              <AppText variant="tiny" color={locale === code ? Colors.gold : Colors.creamFaint}>
+                {code.toUpperCase()}
+              </AppText>
+            </Pressable>
+          ))}
+        </View>
+      </Pressable>
+    </Modal>
+  );
+}
+
+export function HeaderActions({ onLanguage, onAccount }: { onLanguage: () => void; onAccount: () => void }) {
+  const { t, locale } = useI18n();
+  return (
+    <View style={styles.actions}>
+      <Pressable onPress={onLanguage} style={styles.actionPill} accessibilityLabel={t('common.language')}>
+        <AppText variant="tiny" weight="700" color={Colors.gold}>
+          {locale.toUpperCase()}
+        </AppText>
+      </Pressable>
+      <Pressable onPress={onAccount} style={styles.actionPill} accessibilityLabel={t('common.account')}>
+        <AppText variant="tiny" weight="700" color={Colors.cream}>
+          ◉
+        </AppText>
+      </Pressable>
+    </View>
+  );
+}
+
+export function StatusPill({ status }: { status?: string }) {
+  const { t } = useI18n();
+  const tone = status === 'live' ? 'live' : status === 'open' ? 'teal' : status === 'sold' ? 'gold' : 'muted';
+  return <Badge label={t(`status.${status || 'closed'}` as any)} tone={tone} dot={status === 'live' || status === 'open'} />;
+}
+
+export function LotTile({ lot, onPress, width = 172 }: { lot: Lot; onPress?: () => void; width?: number }) {
+  const router = useRouter();
+  const { locale, t } = useI18n();
+  const image = resolveMediaUrl(lot.images?.[0] || lot.img);
+  const countdown = computeCountdown(lot.endsAt);
+  const closed = ['closed', 'sold', 'unsold'].includes(String(lot.status));
+  const price = lot.currentBid ?? lot.startPrice ?? 0;
+  const artist = typeof lot.artist === 'string' ? lot.artist : lot.artist?.name;
+
+  return (
+    <Pressable onPress={onPress ?? (() => router.push(`/lot/${lot.id}` as never))} style={({ pressed }) => [styles.lotTile, { width }, pressed && { opacity: 0.85 }]}>
+      <View style={styles.lotImage}>
+        {image ? (
+          <Image source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={180} cachePolicy="memory-disk" />
+        ) : (
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: Colors.navySoft }]} />
+        )}
+        <View style={styles.lotBadge}>
+          <StatusPill status={lot.status} />
+        </View>
+      </View>
+      <View style={{ gap: 4, marginTop: Spacing.sm }}>
+        <AppText variant="tiny" color={Colors.gold} numberOfLines={1} style={styles.eyebrow}>
+          {String(artist || lot.artistSlug || '').toUpperCase()}
+        </AppText>
+        <AppText variant="subtitle" color={Colors.cream} numberOfLines={2}>
+          {lot.title}
+        </AppText>
+        <View style={styles.lotMeta}>
+          <View>
+            <AppText variant="tiny" color={Colors.creamFaint}>
+              {closed && lot.status === 'sold' ? t('common.soldFor') : t('common.currentBid')}
+            </AppText>
+            <AppText variant="small" weight="700" color={Colors.cream}>
+              {formatMoney(closed && lot.status === 'sold' ? lot.hammer ?? price : price, locale)}
+            </AppText>
+          </View>
+          {!closed && lot.endsAt ? (
+            <View style={{ alignItems: 'flex-end' }}>
+              <AppText variant="tiny" color={Colors.creamFaint}>
+                {t('common.timeLeft')}
+              </AppText>
+              <AppText variant="small" weight="700" color={countdown.totalMs < 600_000 ? Colors.gold : Colors.creamMuted}>
+                {formatCountdown(countdown, locale)}
+              </AppText>
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+export function AuctionTile({ auction, onPress }: { auction: Auction; onPress?: () => void }) {
+  const router = useRouter();
+  const { locale, t } = useI18n();
+  const image = resolveMediaUrl(auction.bannerImage || auction.coverImage);
+  const countdown = computeCountdown(auction.biddingClosesAt);
+  const categoryLabel = auction.category === 'resim-heykel' ? t('category.resim-heykel') : auction.category;
+  return (
+    <Pressable onPress={onPress ?? (() => router.push(`/auction/${auction.id}` as never))} style={({ pressed }) => [styles.auctionTile, pressed && { opacity: 0.9 }]}>
+      <View style={styles.auctionImage}>
+        {image ? <Image source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={180} /> : null}
+        <View style={styles.lotBadge}>
+          <StatusPill status={auction.status} />
+        </View>
+      </View>
+      <View style={{ padding: Spacing.lg, gap: Spacing.sm }}>
+        <AppText variant="tiny" color={Colors.gold} style={styles.eyebrow}>
+          {[categoryLabel, auction.location].filter(Boolean).join(' · ').toUpperCase()}
+        </AppText>
+        <AppText variant="title" color={Colors.cream} numberOfLines={2}>
+          {auction.name}
+        </AppText>
+        {auction.description ? (
+          <AppText variant="small" color={Colors.creamMuted} numberOfLines={2}>
+            {auction.description}
+          </AppText>
+        ) : null}
+        {auction.sellerName ? (
+          <AppText variant="tiny" color={Colors.gold}>
+            {t('house.presentedBy')} {auction.sellerName}
+          </AppText>
+        ) : null}
+        <View style={styles.auctionFoot}>
+          <AppText variant="small" color={Colors.creamFaint}>
+            {auction.lotCount ?? 0} {t('auctions.lots')}
+          </AppText>
+          {auction.biddingClosesAt ? (
+            <AppText variant="small" weight="700" color={Colors.gold}>
+              {formatCountdown(countdown, locale)}
+            </AppText>
+          ) : null}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+export function SectionHead({ eyebrow, title, action, onAction }: { eyebrow?: string; title: string; action?: string; onAction?: () => void }) {
+  return (
+    <View style={styles.sectionHead}>
+      <View style={{ flex: 1 }}>
+        {eyebrow ? (
+          <AppText variant="tiny" color={Colors.gold} style={styles.eyebrow}>
+            {eyebrow.toUpperCase()}
+          </AppText>
+        ) : null}
+        <AppText variant="title" color={Colors.cream} style={{ marginTop: 4 }}>
+          {title}
+        </AppText>
+      </View>
+      {action && onAction ? (
+        <Pressable onPress={onAction} hitSlop={8}>
+          <AppText variant="tiny" weight="700" color={Colors.gold}>
+            {action.toUpperCase()}
+          </AppText>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  brand: { gap: 2 },
+  brandName: { letterSpacing: 1.4, fontSize: 18, lineHeight: 22 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  rule: { width: 18, height: 1, backgroundColor: Colors.gold },
+  brandGlobal: { letterSpacing: 3, fontSize: 8 },
+  actions: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'center' },
+  actionPill: {
+    minWidth: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
+    borderColor: Colors.navyLine,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+    backgroundColor: Colors.navySoft,
+  },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end', padding: 18 },
+  sheet: { backgroundColor: Colors.navy, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.navyLine, padding: Spacing.lg },
+  langRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: Spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(23,19,15,0.08)',
+  },
+  langRowActive: { backgroundColor: 'rgba(201,162,39,0.06)', paddingHorizontal: 8, borderRadius: 8 },
+  lotTile: {},
+  lotImage: { width: '100%', aspectRatio: 4 / 5, borderRadius: Radius.md, overflow: 'hidden', backgroundColor: Colors.navySoft },
+  lotBadge: { position: 'absolute', left: 8, top: 8 },
+  lotMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 2 },
+  eyebrow: { letterSpacing: 1.4, fontSize: 9 },
+  auctionTile: {
+    backgroundColor: Colors.navySoft,
+    borderRadius: Radius.lg,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: Colors.navyLine,
+    marginBottom: Spacing.lg,
+    ...Shadow.card,
+  },
+  auctionImage: { width: '100%', aspectRatio: 16 / 9, backgroundColor: Colors.navyDeep },
+  auctionFoot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
+  sectionHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: Spacing.md, marginTop: Spacing.xl, marginBottom: Spacing.md },
+});

@@ -1,0 +1,318 @@
+import { API_URL } from './config';
+import type {
+  Auction,
+  TranslationBundle,
+  AuctionResult,
+  AuctionsResponse,
+  AuthResponse,
+  HeroSlide,
+  ID,
+  Lot,
+  LotsResponse,
+  PrivateSale,
+  MyProfile,
+  GlobalSettings,
+  SiteInfo,
+  SiteResponse,
+  User,
+} from './types';
+
+/**
+ * API istemcisi.
+ *
+ * - Token bellekte tutulur (`setApiToken`) ve her istekte otomatik olarak
+ *   `Authorization: Bearer <token>` başlığına eklenir.
+ * - 401 dönerse kayıtlı `onUnauthorized` dinleyicisi çağrılır; AuthProvider bu
+ *   sayede oturumu kapatıp kullanıcıyı giriş ekranına yönlendirir.
+ * - Ağ hataları ve HTTP hataları `ApiError` olarak normalize edilir.
+ */
+
+export class ApiError extends Error {
+  status: number;
+  data: unknown;
+
+  constructor(message: string, status: number, data?: unknown) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.data = data;
+  }
+
+  get isNetworkError(): boolean {
+    return this.status === 0;
+  }
+
+  get isUnauthorized(): boolean {
+    return this.status === 401;
+  }
+}
+
+let authToken: string | null = null;
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setApiToken(token: string | null): void {
+  authToken = token;
+}
+
+export function getApiToken(): string | null {
+  return authToken;
+}
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
+}
+
+/** Herhangi bir hatayı kullanıcıya gösterilecek Türkçe metne çevirir. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  if (error instanceof Error && error.message) return error.message;
+  return 'Something went wrong. Please try again.';
+}
+
+type RequestOptions = {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  /** Gövde yoksa `undefined` bırakın: bazı uçlar (örn. /bid) gövde kabul etmiyor. */
+  body?: unknown;
+  auth?: boolean;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+};
+
+const DEFAULT_TIMEOUT_MS = 20_000;
+
+function extractErrorMessage(payload: unknown, status: number): string {
+  if (payload && typeof payload === 'object') {
+    const record = payload as Record<string, unknown>;
+    for (const key of ['error', 'message', 'detail', 'hata'] as const) {
+      const value = record[key];
+      if (typeof value === 'string' && value.trim()) return value.trim();
+    }
+  }
+  if (status === 429) return 'Too many requests. Please wait and try again.';
+  if (status === 401) return 'Your session has expired. Please sign in again.';
+  if (status === 403) return 'You do not have permission for this action.';
+  if (status === 404) return 'The requested record was not found.';
+  if (status >= 500) return 'The server had a problem. Please try again.';
+  return `Request failed (HTTP ${status}).`;
+}
+
+async function readBody(response: Response): Promise<unknown> {
+  const text = await response.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = 'GET', body, auth = true, timeoutMs = DEFAULT_TIMEOUT_MS, signal } = options;
+
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  const abortFromCaller = () => controller.abort();
+  signal?.addEventListener('abort', abortFromCaller);
+
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (auth && authToken) headers.Authorization = `Bearer ${authToken}`;
+
+  try {
+    const response = await fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller.signal,
+    });
+
+    const payload = await readBody(response);
+
+    if (!response.ok) {
+      // Yalnızca kimlik doğrulamalı bir istek 401 dönerse oturumu kapat.
+      // (Giriş ekranında yanlış şifre de 401 dönebilir; o durumda oturum yoktur.)
+      if (response.status === 401 && authToken) {
+        unauthorizedHandler?.();
+      }
+      throw new ApiError(extractErrorMessage(payload, response.status), response.status, payload);
+    }
+
+    return payload as T;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    if (timedOut) {
+      throw new ApiError('The server did not respond. Check your connection.', 0);
+    }
+    if (signal?.aborted) throw error;
+    throw new ApiError(
+      'Could not reach the server. Check your internet connection.',
+      0,
+    );
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', abortFromCaller);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Normalizasyon yardımcıları: sunucu {lots:[...]} benzeri sarmalayıcılar döner.
+ * Beklenmeyen/eksik alanlarda uygulamanın çökmemesi için savunmacı davranıyoruz.
+ * ------------------------------------------------------------------------- */
+
+function asArray<T>(value: unknown): T[] {
+  if (Array.isArray(value)) return value as T[];
+  return [];
+}
+
+function pickArray<T>(payload: unknown, keys: string[]): T[] {
+  if (Array.isArray(payload)) return payload as T[];
+  if (payload && typeof payload === 'object') {
+    const record = payload as Record<string, unknown>;
+    for (const key of keys) {
+      const value = record[key];
+      if (Array.isArray(value)) return value as T[];
+    }
+  }
+  return [];
+}
+
+/* --------------------------------- Uçlar --------------------------------- */
+
+export interface FxResponse { base: string; display: string[]; rates: Record<string, number>; updatedAt: number; source: string }
+
+export async function fetchFx(signal?: AbortSignal): Promise<FxResponse> {
+  return request<FxResponse>('/api/global/fx', { signal, auth: false });
+}
+
+export async function fetchPrivateSales(signal?: AbortSignal): Promise<PrivateSale[]> {
+  const data = await request<{ sales: PrivateSale[] }>('/api/global/private-sales', { signal, auth: false });
+  return data?.sales ?? [];
+}
+
+export async function fetchPrivateSale(id: ID, signal?: AbortSignal): Promise<PrivateSale> {
+  const data = await request<{ sale: PrivateSale }>(`/api/global/private-sales/${encodeURIComponent(String(id))}`, { signal, auth: false });
+  if (!data?.sale) throw new ApiError('Work not found.', 404);
+  return data.sale;
+}
+
+export async function submitPrivateEnquiry(id: ID, payload: { name: string; email: string; phone?: string; message?: string; consent: boolean }): Promise<void> {
+  await request(`/api/global/private-sales/${encodeURIComponent(String(id))}/enquiry`, { method: 'POST', auth: false, body: payload });
+}
+
+export async function fetchSite(signal?: AbortSignal): Promise<SiteInfo | null> {
+  const data = await request<SiteResponse>('/api/site', { signal });
+  return data?.site ?? null;
+}
+
+export async function fetchAuctions(signal?: AbortSignal): Promise<Auction[]> {
+  const data = await request<AuctionsResponse>('/api/auctions', { signal });
+  return asArray<Auction>(data?.auctions);
+}
+
+export async function fetchLots(signal?: AbortSignal): Promise<LotsResponse> {
+  const data = await request<LotsResponse>('/api/lots', { signal });
+  return { lots: asArray<Lot>(data?.lots), artists: asArray(data?.artists) };
+}
+
+export async function fetchLot(id: ID, signal?: AbortSignal): Promise<Lot> {
+  const data = await request<{ lot: Lot }>(`/api/lots/${encodeURIComponent(String(id))}`, {
+    signal,
+  });
+  if (!data?.lot) throw new ApiError('Lot bulunamadı.', 404);
+  return data.lot;
+}
+
+export async function fetchHero(signal?: AbortSignal): Promise<HeroSlide[]> {
+  const data = await request<unknown>('/api/hero', { signal });
+  return pickArray<HeroSlide>(data, ['slides', 'hero', 'heroSlides', 'items']);
+}
+
+export async function fetchResults(signal?: AbortSignal): Promise<AuctionResult[]> {
+  const data = await request<unknown>('/api/results', { signal });
+  return pickArray<AuctionResult>(data, ['results', 'items', 'lots']);
+}
+
+export async function login(email: string, password: string): Promise<AuthResponse> {
+  return request<AuthResponse>('/api/auth/login', {
+    method: 'POST',
+    auth: false,
+    body: { email, password },
+  });
+}
+
+export type RegisterPayload = {
+  name: string;
+  email: string;
+  password: string;
+  phone?: string;
+  country?: string;
+  consent: true;
+};
+
+export async function register(payload: RegisterPayload): Promise<AuthResponse> {
+  return request<AuthResponse>('/api/global/register', {
+    method: 'POST',
+    auth: false,
+    body: payload,
+  });
+}
+
+export async function fetchSettings(): Promise<GlobalSettings> {
+  return request<GlobalSettings>('/api/global/settings', { auth: false });
+}
+
+export async function fetchTranslations(): Promise<TranslationBundle> {
+  return request<TranslationBundle>('/api/global/translations', { auth: false });
+}
+
+export async function requestAccountDeletion(): Promise<void> {
+  await request('/api/global/account-deletion-request', { method: 'POST' });
+}
+
+export async function fetchMyProfile(signal?: AbortSignal): Promise<MyProfile> {
+  return request<MyProfile>('/api/me', { signal });
+}
+
+export async function fetchMe(): Promise<User> {
+  const data = await request<{ user?: User }>('/api/me');
+  if (!data?.user) throw new ApiError('Could not load your profile.', 401);
+  return data.user;
+}
+
+/**
+ * Teklif verir. Sözleşme gereği GÖVDE GÖNDERİLMEZ; sunucu sıradaki peyi
+ * kendi hesaplar ve güncel lot nesnesini döner.
+ */
+export async function placeBid(lotId: ID): Promise<Lot> {
+  const data = await request<{ lot?: Lot }>(`/api/lots/${encodeURIComponent(String(lotId))}/bid`, {
+    method: 'POST',
+  });
+  if (!data?.lot) throw new ApiError('No bid response received.', 500, data);
+  return data.lot;
+}
+
+export async function placeAutobid(lotId: ID, max: number): Promise<Lot> {
+  const data = await request<{ lot?: Lot }>(
+    `/api/lots/${encodeURIComponent(String(lotId))}/autobid`,
+    { method: 'POST', body: { max } },
+  );
+  if (!data?.lot) throw new ApiError('No auto-bid response received.', 500, data);
+  return data.lot;
+}
+
+export async function toggleFollow(lotId: ID): Promise<boolean> {
+  const data = await request<{ following?: boolean }>(
+    `/api/lots/${encodeURIComponent(String(lotId))}/follow`,
+    { method: 'POST' },
+  );
+  return Boolean(data?.following);
+}
+
+export async function remindAuction(auctionId: ID): Promise<void> {
+  await request(`/api/auctions/${encodeURIComponent(String(auctionId))}/remind`, { method: 'POST' });
+}

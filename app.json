@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "Hammerline",
+    "slug": "hammerline",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "hammerline",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#f5efe3",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.hammerline.app",
+      "infoPlist": {
+        "UIUserInterfaceStyle": "Light",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "buildNumber": "1"
+    },
+    "android": {
+      "package": "com.hammerline.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#f5efe3",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 1
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "backgroundColor": "#f5efe3"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#f5efe3",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 140
+        }
+      ],
+      "expo-secure-store",
+      "expo-notifications"
+    ],
+    "experiments": {
+      "reactCompiler": true
+    },
+    "adaptiveIcon": {
+      "backgroundColor": "#f5efe3"
+    }
+  }
+}
