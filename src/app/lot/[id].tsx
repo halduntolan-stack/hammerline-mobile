@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { StatusPill, GlobalBrand } from '@/components/global-ui';
 import { Button } from '@/components/ui/button';
@@ -10,12 +10,14 @@ import { ScrollScreen } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useCountdown } from '@/hooks/use-countdown';
+import { useBidActions } from '@/hooks/use-bid-actions';
 import { useRemote } from '@/hooks/use-remote';
 import { fetchLot } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { resolveMediaUrl } from '@/lib/config';
 import { formatCountdown, formatDate, formatMoney, initials } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
-import { getLotArtistName, isBiddingOpen, sortBids } from '@/lib/lot';
+import { getLotArtistName, getNextBidAmount, isBiddingOpen, sortBids } from '@/lib/lot';
 import { useLive, useLiveLot } from '@/lib/live';
 import type { Lot } from '@/lib/types';
 
@@ -25,10 +27,12 @@ export default function LotDetailScreen() {
   const rawId = Array.isArray(params.id) ? params.id[0] : params.id;
   const lotId = rawId ?? '';
   const { t, locale, localizeLot } = useI18n();
+  const { isAuthenticated } = useAuth();
   const { mergeLot, isOnline } = useLive();
   const remote = useRemote<Lot>((signal) => fetchLot(lotId, signal), [lotId]);
   const cached = useLiveLot(lotId);
   const [tab, setTab] = useState<'description' | 'bids'>('description');
+  const [maxBid, setMaxBid] = useState('');
 
   useEffect(() => {
     if (remote.data) mergeLot(remote.data);
@@ -39,6 +43,9 @@ export default function LotDetailScreen() {
   const countdown = useCountdown(lot?.endsAt);
   const bids = useMemo(() => sortBids(lot?.bids ?? []), [lot?.bids]);
   const open = lot ? isBiddingOpen(lot) : false;
+  const hosted = lot?.hosting === 'platform';
+  const bidActions = useBidActions(lot);
+  const nextBid = lot ? getNextBidAmount(lot) : 0;
   const image = resolveMediaUrl(lot?.images?.[0] || lot?.img);
   const artist = lot ? getLotArtistName(lot) : '';
   const price = lot?.currentBid ?? lot?.startPrice ?? 0;
@@ -104,26 +111,78 @@ export default function LotDetailScreen() {
       <View style={styles.pricePanel}>
         <View style={styles.priceTop}>
           <AppText variant="tiny" color={Colors.creamFaint}>{t(lot.bidCount ? 'common.currentBid' : 'common.startingBid')}</AppText>
-          <StatusPill status="open" />
+          <StatusPill status={open ? 'open' : lot.status} />
         </View>
         <AppText variant="display" color={Colors.cream} style={{ fontSize: 40, lineHeight: 44 }}>
           {formatMoney(price, locale)}
         </AppText>
-        <AppText variant="small" color={Colors.creamMuted} style={{ marginTop: Spacing.sm }}>
-          {t('lot.partnerSaleText')}
-        </AppText>
-        <Button
-          label={t('lot.openHouseSale')}
-          onPress={() => {
-            const url = `https://hammerline.bid/${locale}/auctions/${lot.auctionId}`;
-            void Linking.openURL(url);
-          }}
-          fullWidth
-          style={{ marginTop: Spacing.md }}
-        />
-        <AppText variant="tiny" color={Colors.creamFaint} style={{ marginTop: Spacing.sm }}>
-          {t('common.platformNotice')}
-        </AppText>
+        {hosted ? (
+          <>
+            <AppText variant="small" color={Colors.creamMuted} style={{ marginTop: Spacing.sm }}>
+              {t('lot.hostedSaleText')}
+            </AppText>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: Spacing.sm }}>
+              <AppText variant="tiny" color={Colors.creamFaint}>{t('common.nextBid')}</AppText>
+              <AppText variant="small" weight="700" color={Colors.gold}>{formatMoney(nextBid, locale)}</AppText>
+            </View>
+            <Button
+              label={!isAuthenticated ? t('common.signInToBid') : open ? t('common.placeBid') : t('common.closed')}
+              onPress={() => {
+                if (!isAuthenticated) {
+                  router.push('/login' as never);
+                  return;
+                }
+                void bidActions.submitBid();
+              }}
+              disabled={!open || bidActions.pending === 'bid'}
+              fullWidth
+              style={{ marginTop: Spacing.md }}
+            />
+            {bidActions.feedback ? (
+              <AppText variant="tiny" color={bidActions.feedback.tone === 'success' ? Colors.tealSoft : Colors.danger} style={{ marginTop: Spacing.sm }}>
+                {bidActions.feedback.message}
+              </AppText>
+            ) : null}
+            {isAuthenticated && open ? (
+              <>
+                <TextInput
+                  value={maxBid}
+                  onChangeText={setMaxBid}
+                  keyboardType="number-pad"
+                  placeholder={t('lot.autoBid')}
+                  placeholderTextColor={Colors.creamFaint}
+                  style={styles.autoInput}
+                />
+                <Button
+                  label={t('lot.autoBid')}
+                  onPress={() => void bidActions.submitAutobid(Number(maxBid))}
+                  disabled={bidActions.pending === 'autobid' || !maxBid.trim()}
+                  variant="outline"
+                  fullWidth
+                />
+                <AppText variant="tiny" color={Colors.creamFaint} style={{ marginTop: Spacing.xs }}>{t('lot.autoBidHint')}</AppText>
+              </>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <AppText variant="small" color={Colors.creamMuted} style={{ marginTop: Spacing.sm }}>
+              {t('lot.partnerSaleText')}
+            </AppText>
+            <Button
+              label={t('lot.openHouseSale')}
+              onPress={() => {
+                const url = `https://hammerline.bid/${locale}/auctions/${lot.auctionId}`;
+                void Linking.openURL(url);
+              }}
+              fullWidth
+              style={{ marginTop: Spacing.md }}
+            />
+            <AppText variant="tiny" color={Colors.creamFaint} style={{ marginTop: Spacing.sm }}>
+              {t('common.platformNotice')}
+            </AppText>
+          </>
+        )}
       </View>
 
       <View style={styles.tabs}>
