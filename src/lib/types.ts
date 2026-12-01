@@ -48,6 +48,7 @@ export interface Lot {
   artistSlug?: string;
   sellerId?: ID;
   sellerName?: string;
+  sellerWebsite?: string | null;
   hosting?: 'platform' | 'external';
   images?: string[];
   img?: string;

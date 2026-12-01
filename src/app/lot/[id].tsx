@@ -172,7 +172,7 @@ export default function LotDetailScreen() {
             <Button
               label={t('lot.openHouseSale')}
               onPress={() => {
-                const url = `https://hammerline.bid/${locale}/auctions/${lot.auctionId}`;
+                const url = lot.sellerWebsite || `https://hammerline.bid/${locale}/auctions/${lot.auctionId}`;
                 void Linking.openURL(url);
               }}
               fullWidth
