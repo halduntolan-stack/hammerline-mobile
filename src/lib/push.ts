@@ -58,8 +58,17 @@ export async function registerForPushNotifications(authToken: string | null): Pr
       (Constants as any)?.easConfig?.projectId ??
       process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
 
-    const result = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
-    const pushToken: string | undefined = result?.data;
+    // iOS: native APNs device token. The API signs directly with the APNs .p8,
+    // so push does not depend on an Expo push credential.
+    // Android continues to use the Expo push service until FCM is configured.
+    let pushToken: string | undefined;
+    if (Platform.OS === 'ios') {
+      const device = await Notifications.getDevicePushTokenAsync?.();
+      pushToken = typeof device?.data === 'string' ? device.data : undefined;
+    } else {
+      const result = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
+      pushToken = result?.data;
+    }
     if (!pushToken) return;
 
     await fetch(`${API_URL}/api/push/register`, {
