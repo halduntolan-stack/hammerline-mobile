@@ -51,6 +51,17 @@
     },
     "adaptiveIcon": {
       "backgroundColor": "#f5efe3"
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "218db496-de64-4c1c-b655-361c3fc67c14"
+      }
+    },
+    "owner": "hammerlinebid"
   }
 }
