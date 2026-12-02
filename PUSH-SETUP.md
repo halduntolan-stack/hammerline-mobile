@@ -56,3 +56,13 @@ Do not commit the `.p8` key.
 3. Place a bid, then outbid it from another account; “Teklifiniz geçildi” should arrive.
 4. Close a lot with a winning bid; “Lot kazandınız” should arrive.
 5. Open the bell → `/notifications`; unread count clears after opening.
+
+
+## APNs production
+
+- Key ID: `X9VQA42BYF`
+- Team ID: `NFAYYR89AZ`
+- Bundle: `com.hammerline.app`
+- Environment: Production
+- Server key path: `/opt/hammerline-api/secrets/AuthKey_X9VQA42BYF.p8`
+- iOS uses `getDevicePushTokenAsync()` and the API sends directly to APNs; Expo push credentials are not required for iOS.
