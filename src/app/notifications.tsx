@@ -86,7 +86,7 @@ export default function NotificationsScreen() {
               style={[styles.card, !item.readAt && styles.cardUnread]}
             >
               <View style={styles.row}>
-                <AppText variant="small" weight="700" color={Colors.cream} style={{ flex: 1 }}>{item.title}</AppText>
+                <AppText variant="small" weight="700" color={Colors.cream} style={{ flex: 1 }}>{item.type === 'outbid' ? t('notifications.outbidTitle') : item.type === 'won' ? t('notifications.wonTitle') : item.type === 'bid' ? t('notifications.bidTitle') : item.title}</AppText>
                 {!item.readAt ? <View style={styles.dot} /> : null}
               </View>
               {item.body ? <AppText variant="tiny" color={Colors.creamMuted} style={{ marginTop: 5, lineHeight: 18 }}>{item.body}</AppText> : null}

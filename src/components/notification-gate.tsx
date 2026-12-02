@@ -12,10 +12,12 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 import { requestNotificationPermission } from '@/lib/push';
+import { useI18n } from '@/lib/i18n';
 
 const ASKED_KEY = 'notif_permission_asked_v1';
 
 export function NotificationGate() {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -40,16 +42,15 @@ export function NotificationGate() {
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => void answer(false)}>
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          <Text style={styles.title}>Bildirimleri aç</Text>
+          <Text style={styles.title}>{t('notifications.gateTitle')}</Text>
           <Text style={styles.body}>
-            Teklifiniz geçildiğinde, müzayedeniz başladığında ve kazandığınız lotlarda anında haber
-            verelim. Bildirimleri dilediğiniz zaman telefon ayarlarınızdan kapatabilirsiniz.
+{t('notifications.gateBody')}
           </Text>
           <Pressable style={[styles.btn, styles.primary]} onPress={() => void answer(true)}>
-            <Text style={styles.primaryText}>Bildirimleri Aç</Text>
+            <Text style={styles.primaryText}>{t('notifications.gateAllow')}</Text>
           </Pressable>
           <Pressable style={styles.btn} onPress={() => void answer(false)}>
-            <Text style={styles.secondaryText}>Şimdi Değil</Text>
+            <Text style={styles.secondaryText}>{t('notifications.gateLater')}</Text>
           </Pressable>
         </View>
       </View>
