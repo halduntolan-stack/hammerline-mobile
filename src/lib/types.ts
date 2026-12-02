@@ -253,3 +253,14 @@ export interface PrivateSale {
   status?: string;
   [key: string]: unknown;
 }
+
+
+export interface NotificationItem {
+  id: number;
+  type?: string;
+  title: string;
+  body?: string;
+  link?: string;
+  readAt?: number | null;
+  createdAt?: number;
+}

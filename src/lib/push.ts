@@ -55,7 +55,8 @@ export async function registerForPushNotifications(authToken: string | null): Pr
 
     const projectId =
       Constants?.expoConfig?.extra?.eas?.projectId ??
-      (Constants as any)?.easConfig?.projectId;
+      (Constants as any)?.easConfig?.projectId ??
+      process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
 
     const result = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
     const pushToken: string | undefined = result?.data;
@@ -92,4 +93,17 @@ export async function requestNotificationPermission(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+
+/** Deep-link a push tap to the relevant lot or notification centre. */
+export function onNotificationResponse(handler: (data: Record<string, unknown>) => void): () => void {
+  if (!Notifications?.addNotificationResponseReceivedListener) return () => {};
+  try {
+    const sub = Notifications.addNotificationResponseReceivedListener((response: any) => {
+      const data = response?.notification?.request?.content?.data;
+      if (data && typeof data === 'object') handler(data as Record<string, unknown>);
+    });
+    return () => { try { sub?.remove?.(); } catch { /* ignore */ } };
+  } catch { return () => {}; }
 }

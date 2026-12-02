@@ -1,9 +1,12 @@
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { Colors, Radius, Shadow, Spacing, Typography } from '@/constants/theme';
 import { resolveMediaUrl } from '@/lib/config';
+import { fetchNotifications } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { formatMoney, formatCountdown, computeCountdown } from '@/lib/format';
 import { useI18n, locales, type Locale } from '@/lib/i18n';
 import type { Auction, Lot } from '@/lib/types';
@@ -61,6 +64,17 @@ export function LanguagePicker({ visible, onClose }: { visible: boolean; onClose
 
 export function HeaderActions({ onLanguage, onAccount }: { onLanguage: () => void; onAccount: () => void }) {
   const { t, locale } = useI18n();
+  const router = useRouter();
+  const { user } = useAuth();
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (!user) { setUnread(0); return; }
+    let alive = true;
+    const load = () => fetchNotifications().then((res) => { if (alive) setUnread(res.unread); }).catch(() => {});
+    load();
+    const timer = setInterval(load, 30000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [user]);
   return (
     <View style={styles.actions}>
       <Pressable onPress={onLanguage} style={styles.actionPill} accessibilityLabel={t('common.language')}>
@@ -68,6 +82,12 @@ export function HeaderActions({ onLanguage, onAccount }: { onLanguage: () => voi
           {locale.toUpperCase()}
         </AppText>
       </Pressable>
+      {user ? (
+        <Pressable onPress={() => router.push('/notifications' as never)} style={styles.actionPill} accessibilityLabel={t('notifications.title')}>
+          <AppText variant="tiny" weight="700" color={Colors.cream}>◉</AppText>
+          {unread > 0 ? <View style={styles.bellBadge}><AppText variant="tiny" color={Colors.navy} style={{ fontSize: 8 }}>{unread > 9 ? '9+' : unread}</AppText></View> : null}
+        </Pressable>
+      ) : null}
       <Pressable onPress={onAccount} style={styles.actionPill} accessibilityLabel={t('common.account')}>
         <AppText variant="tiny" weight="700" color={Colors.cream}>
           ◉
@@ -213,6 +233,7 @@ const styles = StyleSheet.create({
   rule: { width: 18, height: 1, backgroundColor: Colors.gold },
   brandGlobal: { letterSpacing: 3, fontSize: 8 },
   actions: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'center' },
+  bellBadge: { position: 'absolute', top: 2, right: 2, minWidth: 14, height: 14, borderRadius: 7, backgroundColor: Colors.gold, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   actionPill: {
     minWidth: 38,
     height: 38,

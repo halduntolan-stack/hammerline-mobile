@@ -11,6 +11,7 @@ import type {
   LotsResponse,
   PrivateSale,
   MyProfile,
+  NotificationItem,
   GlobalSettings,
   SiteInfo,
   SiteResponse,
@@ -315,4 +316,13 @@ export async function toggleFollow(lotId: ID): Promise<boolean> {
 
 export async function remindAuction(auctionId: ID): Promise<void> {
   await request(`/api/auctions/${encodeURIComponent(String(auctionId))}/remind`, { method: 'POST' });
+}
+
+export async function fetchNotifications(): Promise<{ notifications: NotificationItem[]; unread: number }> {
+  const data = await request<{ notifications?: NotificationItem[]; unread?: number }>('/api/notifications');
+  return { notifications: Array.isArray(data?.notifications) ? data.notifications : [], unread: Number(data?.unread) || 0 };
+}
+
+export async function markNotificationsRead(ids?: number[]): Promise<void> {
+  await request('/api/notifications/read', { method: 'POST', body: { ids } });
 }

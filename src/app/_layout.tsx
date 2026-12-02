@@ -1,5 +1,5 @@
 import { DefaultTheme, ThemeProvider } from 'expo-router';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -10,7 +10,7 @@ import { Colors } from '@/constants/theme';
 import { AuthProvider } from '@/lib/auth';
 import { I18nProvider } from '@/lib/i18n';
 import { LiveProvider } from '@/lib/live';
-import { configureNotificationHandler } from '@/lib/push';
+import { configureNotificationHandler, onNotificationResponse } from '@/lib/push';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   /* zaten gizlenmiş olabilir */
@@ -30,10 +30,16 @@ const navigationTheme = {
 };
 
 export default function RootLayout() {
+  const router = useRouter();
   useEffect(() => {
     configureNotificationHandler();
     void SplashScreen.hideAsync().catch(() => {});
-  }, []);
+    return onNotificationResponse((data) => {
+      if (data.type === 'outbid' && data.lotId) router.push(`/lot/${data.lotId}` as never);
+      else if (data.type === 'won' && data.lotId) router.push(`/lot/${data.lotId}` as never);
+      else router.push('/notifications' as never);
+    });
+  }, [router]);
 
   return (
     <SafeAreaProvider>
@@ -51,6 +57,7 @@ export default function RootLayout() {
               <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
               <Stack.Screen name="lot/[id]" />
               <Stack.Screen name="auction/[id]" />
+              <Stack.Screen name="notifications" />
               <Stack.Screen name="login" options={{ animation: 'slide_from_bottom', presentation: 'modal' }} />
               <Stack.Screen name="register" options={{ animation: 'slide_from_bottom', presentation: 'modal' }} />
               <Stack.Screen name="about" />
