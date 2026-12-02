@@ -9,12 +9,16 @@ The app code is ready:
 - push tap deep links to `/lot/:id` or `/notifications`
 - `hammerline://` scheme already configured in `app.json`
 
-## One external value still required
+## EAS project
 
-Expo push tokens need an EAS project ID. Add it to the build environment:
+The app is linked to the Expo project `@hammerlinebid/hammerline`:
+
+`218db496-de64-4c1c-b655-361c3fc67c14`
+
+This is already stored in `app.json` under `extra.eas.projectId`. The environment variable below remains a fallback for builds that do not read `app.json`:
 
 ```bash
-EXPO_PUBLIC_EAS_PROJECT_ID=00000000-0000-0000-0000-000000000000
+EXPO_PUBLIC_EAS_PROJECT_ID=218db496-de64-4c1c-b655-361c3fc67c14
 ```
 
 The code reads it in `src/lib/push.ts`:
