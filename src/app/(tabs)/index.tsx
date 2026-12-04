@@ -28,14 +28,8 @@ export default function HomeScreen() {
   const auctionsRemote = useRemote((signal) => fetchAuctions(signal), []);
 
   const allLots = mergeLotsWithLive(lotsRemote.data?.lots ?? [], liveLots);
-  const translatedIds = new Set(Object.keys(translations?.lots ?? {}));
-  const lots = allLots
-    .filter((lot) => translatedIds.size === 0 || translatedIds.has(String(lot.id)))
-    .map(localizeLot);
-  const translatedAuctionIds = new Set(Object.keys(translations?.auctions ?? {}));
-  const auctions = (auctionsRemote.data ?? [])
-    .filter((a) => translatedAuctionIds.size === 0 || translatedAuctionIds.has(String(a.id)))
-    .map(localizeAuction);
+  const lots = allLots.map(localizeLot);
+  const auctions = (auctionsRemote.data ?? []).map(localizeAuction);
   const ongoing = auctions.filter((a) => a.status === 'open' || a.status === 'live');
   const feature = ongoing[0] ?? null;
   const featureLots = feature ? lots.filter((l) => String(l.auctionId) === String(feature.id)) : lots;
