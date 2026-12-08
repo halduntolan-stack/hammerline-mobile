@@ -36,6 +36,9 @@ jobs:
           sudo xcode-select -s "$XCODE_APP"
           xcodebuild -version
 
+      - name: Patch ExpoModulesJSI for Xcode 26.2
+        run: python3 .github/scripts/patch-expo-jsi.py
+
       - name: Expo prebuild (ios)
         run: npx expo prebuild --platform ios --no-install
       - name: Pod install
