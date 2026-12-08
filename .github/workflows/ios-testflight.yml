@@ -35,6 +35,13 @@ jobs:
           perl -0pi -e 's/    body\(slot\.pointee\)/    let value = slot.pointee\n    body(value)/' "$FILE"
           grep -n "let value = slot.pointee" "$FILE"
 
+      - name: Relax Swift concurrency for ExpoModulesJSI
+        run: |
+          set -euo pipefail
+          PKG=node_modules/expo-modules-jsi/apple/Package.swift
+          perl -0pi -e 's/swiftSettings: \[/swiftSettings: [\n        .unsafeFlags(["-strict-concurrency=minimal"]),/' "$PKG"
+          grep -n "strict-concurrency" "$PKG"
+
       - name: Select latest Xcode
         run: |
           set -euo pipefail
