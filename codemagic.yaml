@@ -5,20 +5,22 @@ workflows:
     max_build_duration: 90
     environment:
       node: 22.13.0
-      xcode: latest
+      xcode: 26.2
       groups:
         - ios_secrets
       vars:
         BUNDLE_ID: com.hammerline.app
-        PROFILE_NAME: Hammerline App Store
+        PROFILE_NAME: Hammerline App Store Push
     scripts:
       - name: Install dependencies
         script: npm ci
+      - name: Patch ExpoModulesJSI for Xcode 26.2
+        script: python3 .github/scripts/patch-expo-jsi.py
       - name: Expo prebuild (iOS)
         script: npx expo prebuild --platform ios --no-install
       - name: Pod install
         script: cd ios && pod install
-      - name: Import certificate and profile
+      - name: Import certificate and fetch profile
         script: |
           set -e
           KEYCHAIN=build.keychain
@@ -27,11 +29,10 @@ workflows:
           security unlock-keychain -p "$IOS_CERT_PASSWORD" "$KEYCHAIN"
           security set-keychain-settings -lut 21600 "$KEYCHAIN"
           echo "$IOS_CERT_P12" | base64 --decode > /tmp/dist.p12
-          security import /tmp/dist.p12 -k "$KEYCHAIN" -P "$IOS_CERT_PASSWORD" -A
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$IOS_CERT_PASSWORD" "$KEYCHAIN"
+          security import /tmp/dist.p12 -k "$KEYCHAIN" -P "$IOS_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$IOS_CERT_PASSWORD" "$KEYCHAIN"
           security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
-          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          echo "$IOS_PROFILE" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/hammerline.mobileprovision
+          node .github/scripts/fetch-ios-profile.js
       - name: Archive
         script: |
           set -e
