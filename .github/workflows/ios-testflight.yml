@@ -28,17 +28,10 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - name: Mark ExpoModulesJSI Slot as Sendable
+      - name: Select Xcode 26.2
         run: |
           set -euo pipefail
-          FILE=node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptValue+Slot.swift
-          printf '\nextension JavaScriptValue.Slot: @unchecked Sendable {}\n' >> "$FILE"
-          tail -3 "$FILE"
-
-      - name: Select latest Xcode
-        run: |
-          set -euo pipefail
-          if [ -d /Applications/Xcode_26.2.app ]; then XCODE_APP=/Applications/Xcode_26.2.app; elif [ -d /Applications/Xcode_26.1.app ]; then XCODE_APP=/Applications/Xcode_26.1.app; else XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); fi
+          if [ -d /Applications/Xcode_26.2.app ]; then XCODE_APP=/Applications/Xcode_26.2.app; else XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); fi
           echo "Using $XCODE_APP"
           sudo xcode-select -s "$XCODE_APP"
           xcodebuild -version
@@ -64,6 +57,14 @@ jobs:
           security import /tmp/dist.p12 -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -k "$CERT_PASSWORD" "$keychain"
 
+      - name: Provisioning profilini yükle
+        env:
+          PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$PROFILE" | base64 -d > ~/Library/MobileDevice/Provisioning\ Profiles/Hammerline.mobileprovision
+
       - name: App Store Connect API anahtarını yaz
         env:
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
@@ -86,17 +87,12 @@ jobs:
             -configuration Release -archivePath build/App.xcarchive \
             -destination 'generic/platform=iOS' \
             DEVELOPMENT_TEAM="$TEAM" \
-            CODE_SIGN_STYLE=Automatic SWIFT_VERSION=5.0 SWIFT_STRICT_CONCURRENCY=minimal \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8" \
-            -authenticationKeyID "$KEY_ID" \
-            -authenticationKeyIssuerID "$ISSUER_ID" archive
+            CODE_SIGN_STYLE=Manual \
+            PROVISIONING_PROFILE_SPECIFIER="${{ secrets.IOS_PROVISIONING_PROFILE_SPECIFIER }}" archive
 
       - name: Export IPA
         env:
           TEAM: ${{ secrets.DEVELOPMENT_TEAM }}
-          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
         run: |
           set -euo pipefail
           cat > ExportOptions.plist <<PLIST
@@ -106,15 +102,13 @@ jobs:
             <key>method</key><string>app-store</string>
             <key>teamID</key><string>${TEAM}</string>
             <key>uploadSymbols</key><true/>
-            <key>signingStyle</key><string>automatic</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>provisioningProfiles</key><dict><key>com.hammerline.app</key><string>${{ secrets.IOS_PROVISIONING_PROFILE_SPECIFIER }}</string></dict>
           </dict></plist>
           PLIST
           xcodebuild -exportArchive -archivePath build/App.xcarchive \
             -exportPath build/export -exportOptionsPlist ExportOptions.plist \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8" \
-            -authenticationKeyID "$KEY_ID" \
-            -authenticationKeyIssuerID "$ISSUER_ID"
+            -allowProvisioningUpdates
 
       - name: TestFlight'a yükle
         if: ${{ inputs.upload }}
