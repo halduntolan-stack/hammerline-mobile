@@ -49,14 +49,6 @@ jobs:
           security import /tmp/dist.p12 -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -k "$CERT_PASSWORD" "$keychain"
 
-      - name: Provisioning profilini yükle
-        env:
-          PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
-        run: |
-          set -euo pipefail
-          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          echo "$PROFILE" | base64 -d > ~/Library/MobileDevice/Provisioning\ Profiles/Hammerline.mobileprovision
-
       - name: App Store Connect API anahtarını yaz
         env:
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
@@ -79,12 +71,17 @@ jobs:
             -configuration Release -archivePath build/App.xcarchive \
             -destination 'generic/platform=iOS' \
             DEVELOPMENT_TEAM="$TEAM" \
-            CODE_SIGN_STYLE=Manual \
-            PROVISIONING_PROFILE_SPECIFIER="${{ secrets.IOS_PROVISIONING_PROFILE_SPECIFIER }}" archive
+            CODE_SIGN_STYLE=Automatic \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" archive
 
       - name: Export IPA
         env:
           TEAM: ${{ secrets.DEVELOPMENT_TEAM }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
         run: |
           set -euo pipefail
           cat > ExportOptions.plist <<PLIST
@@ -94,13 +91,15 @@ jobs:
             <key>method</key><string>app-store</string>
             <key>teamID</key><string>${TEAM}</string>
             <key>uploadSymbols</key><true/>
-            <key>signingStyle</key><string>manual</string>
-            <key>provisioningProfiles</key><dict><key>com.hammerline.app</key><string>Hammerline App Store</string></dict>
+            <key>signingStyle</key><string>automatic</string>
           </dict></plist>
           PLIST
           xcodebuild -exportArchive -archivePath build/App.xcarchive \
             -exportPath build/export -exportOptionsPlist ExportOptions.plist \
-            -allowProvisioningUpdates
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID"
 
       - name: TestFlight'a yükle
         if: ${{ inputs.upload }}
