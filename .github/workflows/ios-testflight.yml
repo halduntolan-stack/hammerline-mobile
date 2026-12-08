@@ -28,12 +28,12 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - name: Relax ExpoModulesJSI Swift 6.2 settings
+      - name: Mark ExpoModulesJSI Slot as Sendable
         run: |
           set -euo pipefail
-          PKG=node_modules/expo-modules-jsi/apple/Package.swift
-          perl -0pi -e 's/\s*\.enableUpcomingFeature\("NonisolatedNonsendingByDefault"\),//g; s/\s*\.enableUpcomingFeature\("InferIsolatedConformances"\),//g; s/swiftSettings: \[/swiftSettings: [\n        .unsafeFlags(["-strict-concurrency=minimal"]),/' "$PKG"
-          grep -n "strict-concurrency\|enableUpcomingFeature" "$PKG" | head
+          FILE=node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptValue+Slot.swift
+          printf '\nextension JavaScriptValue.Slot: @unchecked Sendable {}\n' >> "$FILE"
+          tail -3 "$FILE"
 
       - name: Select latest Xcode
         run: |
