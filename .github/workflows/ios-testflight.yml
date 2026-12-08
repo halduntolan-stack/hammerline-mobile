@@ -28,6 +28,14 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Select latest Xcode
+        run: |
+          set -euo pipefail
+          XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          echo "Using $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+
       - name: Expo prebuild (ios)
         run: npx expo prebuild --platform ios --no-install
       - name: Pod install
