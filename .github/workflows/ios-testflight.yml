@@ -58,7 +58,9 @@ jobs:
           security unlock-keychain -p "$CERT_PASSWORD" "$keychain"
           echo "$CERT_P12" | base64 -d > /tmp/dist.p12
           security import /tmp/dist.p12 -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -k "$CERT_PASSWORD" "$keychain"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$CERT_PASSWORD" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
 
       - name: Provisioning profilini yükle
         env:
