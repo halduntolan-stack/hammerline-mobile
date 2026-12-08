@@ -38,7 +38,7 @@ jobs:
       - name: Select latest Xcode
         run: |
           set -euo pipefail
-          XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          if [ -d /Applications/Xcode_26.2.app ]; then XCODE_APP=/Applications/Xcode_26.2.app; elif [ -d /Applications/Xcode_26.1.app ]; then XCODE_APP=/Applications/Xcode_26.1.app; else XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); fi
           echo "Using $XCODE_APP"
           sudo xcode-select -s "$XCODE_APP"
           xcodebuild -version
