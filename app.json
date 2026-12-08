@@ -2,7 +2,7 @@
   "expo": {
     "name": "Hammerline",
     "slug": "hammerline",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "hammerline",
@@ -15,7 +15,7 @@
         "UIUserInterfaceStyle": "Light",
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "22",
+      "buildNumber": "23",
       "entitlements": {
         "aps-environment": "production"
       }
@@ -29,7 +29,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 5
+      "versionCode": 6
     },
     "web": {
       "output": "single",
