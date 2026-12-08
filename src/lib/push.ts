@@ -82,7 +82,7 @@ export async function registerForPushNotifications(authToken: string | null): Pr
 
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
-        name: 'Bildirimler',
+        name: 'Notifications',
         importance: Notifications.AndroidImportance?.HIGH ?? 4,
       });
     }

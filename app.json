@@ -2,7 +2,7 @@
   "expo": {
     "name": "Hammerline",
     "slug": "hammerline",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "hammerline",
@@ -15,7 +15,10 @@
         "UIUserInterfaceStyle": "Light",
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "4"
+      "buildNumber": "22",
+      "entitlements": {
+        "aps-environment": "production"
+      }
     },
     "android": {
       "package": "com.hammerline.app",
@@ -26,7 +29,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 4
+      "versionCode": 5
     },
     "web": {
       "output": "single",
@@ -44,7 +47,12 @@
         }
       ],
       "expo-secure-store",
-      "expo-notifications"
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": true
+        }
+      ]
     ],
     "experiments": {
       "reactCompiler": true
