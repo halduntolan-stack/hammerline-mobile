@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { registerForPushNotifications } from './push';
+import { registerForPushNotifications, unregisterForPushNotifications } from './push';
 
 import {
   ApiError,
@@ -71,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearSession = useCallback(async (expired = false) => {
+    await unregisterForPushNotifications();
     setApiToken(null);
     await clearStoredToken();
     if (!mounted.current) return;

@@ -19,6 +19,7 @@ import { API_URL } from './config';
 // Dinamik yükleme: paket yoksa derleme/çalışma kırılmasın.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let Notifications: any = null;
+let registeredToken: string | undefined;
 try {
   // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
   Notifications = require('expo-notifications');
@@ -70,6 +71,7 @@ export async function registerForPushNotifications(authToken: string | null): Pr
       pushToken = result?.data;
     }
     if (!pushToken) return;
+    registeredToken = pushToken;
 
     await fetch(`${API_URL}/api/push/register`, {
       method: 'POST',
@@ -88,6 +90,22 @@ export async function registerForPushNotifications(authToken: string | null): Pr
     }
   } catch {
     // Sessiz: bildirim izni/token alınamazsa uygulama çalışmaya devam eder.
+  }
+}
+
+/** Remove this device token on sign-out so the next user never receives the previous user's alerts. */
+export async function unregisterForPushNotifications(): Promise<void> {
+  if (!registeredToken) return;
+  const token = registeredToken;
+  registeredToken = undefined;
+  try {
+    await fetch(`${API_URL}/api/push/register`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    });
+  } catch {
+    /* ignore */
   }
 }
 
