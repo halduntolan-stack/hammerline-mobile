@@ -28,6 +28,13 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Patch ExpoModulesJSI for Swift 6.2
+        run: |
+          set -euo pipefail
+          FILE=node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift
+          perl -0pi -e 's/    body\(slot\.pointee\)/    let value = slot.pointee\n    body(value)/' "$FILE"
+          grep -n "let value = slot.pointee" "$FILE"
+
       - name: Select latest Xcode
         run: |
           set -euo pipefail
