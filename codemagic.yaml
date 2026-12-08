@@ -28,7 +28,11 @@ workflows:
           security default-keychain -s "$KEYCHAIN"
           security unlock-keychain -p "$IOS_CERT_PASSWORD" "$KEYCHAIN"
           security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          echo "cert_b64_len=${#IOS_CERT_P12} cert_pw_len=${#IOS_CERT_PASSWORD} team_len=${#DEVELOPMENT_TEAM}"
+          [ -n "$IOS_CERT_P12" ] || { echo "IOS_CERT_P12 is missing"; exit 1; }
+          [ -n "$IOS_CERT_PASSWORD" ] || { echo "IOS_CERT_PASSWORD is missing"; exit 1; }
           echo "$IOS_CERT_P12" | base64 --decode > /tmp/dist.p12
+          openssl pkcs12 -in /tmp/dist.p12 -passin pass:"$IOS_CERT_PASSWORD" -noout >/dev/null
           security import /tmp/dist.p12 -k "$KEYCHAIN" -P "$IOS_CERT_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$IOS_CERT_PASSWORD" "$KEYCHAIN"
           security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
