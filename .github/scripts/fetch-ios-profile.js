@@ -11,7 +11,10 @@ if (!keyId || !issuerId || !keyP8) {
   throw new Error('App Store Connect API credentials are missing.');
 }
 
-const key = Buffer.from(keyP8, 'base64').toString('utf8');
+const key = keyP8.includes('BEGIN PRIVATE KEY')
+  ? keyP8
+  : Buffer.from(keyP8, 'base64').toString('utf8');
+console.log(`ASC key: id=${keyId} issuer=${issuerId.slice(0, 8)}… keyLength=${key.length} profile=${profileName}`);
 const b64 = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 const now = Math.floor(Date.now() / 1000);
 const header = b64({ alg: 'ES256', kid: keyId, typ: 'JWT' });
@@ -31,7 +34,10 @@ async function api(pathname) {
   const encoded = encodeURIComponent(profileName);
   const result = await api(`/v1/profiles?filter[name]=${encoded}&limit=10`);
   const profile = (result.data || []).find((item) => item.attributes?.profileState === 'ACTIVE');
-  if (!profile) throw new Error(`No active provisioning profile named "${profileName}" was found.`);
+  if (!profile) {
+    const names = (result.data || []).map((item) => `${item.attributes?.name} (${item.attributes?.profileState})`);
+    throw new Error(`No active provisioning profile named "${profileName}" was found. Available: ${names.join(', ') || 'none'}`);
+  }
   const content = Buffer.from(profile.attributes.profileContent, 'base64');
   const targetDir = path.join(process.env.HOME, 'Library/MobileDevice/Provisioning Profiles');
   fs.mkdirSync(targetDir, { recursive: true });
