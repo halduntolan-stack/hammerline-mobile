@@ -35,8 +35,8 @@ function TimeCell({ value, label, compact }: { value: string; label: string; com
 export function CountdownView({
   countdown,
   compact = false,
-  suffix = 'kaldı',
-  endedLabel = 'Müzayede sona erdi',
+  suffix = 'remaining',
+  endedLabel = 'Auction ended',
   endedTone = 'danger',
 }: {
   countdown: Countdown;
@@ -73,21 +73,21 @@ export function CountdownView({
       <View style={styles.row}>
         {countdown.days > 0 ? (
           <>
-            <TimeCell value={String(countdown.days)} label="GÜN" compact={false} />
+            <TimeCell value={String(countdown.days)} label="DAYS" compact={false} />
             <AppText color={Colors.creamFaint} style={styles.colon}>
               :
             </AppText>
           </>
         ) : null}
-        <TimeCell value={pad(countdown.hours)} label="SAAT" compact={false} />
+        <TimeCell value={pad(countdown.hours)} label="HOURS" compact={false} />
         <AppText color={Colors.creamFaint} style={styles.colon}>
           :
         </AppText>
-        <TimeCell value={pad(countdown.minutes)} label="DAKİKA" compact={false} />
+        <TimeCell value={pad(countdown.minutes)} label="MINUTES" compact={false} />
         <AppText color={Colors.creamFaint} style={styles.colon}>
           :
         </AppText>
-        <TimeCell value={pad(countdown.seconds)} label="SANİYE" compact={false} />
+        <TimeCell value={pad(countdown.seconds)} label="SECONDS" compact={false} />
       </View>
       {suffix ? (
         <AppText variant="tiny" color={Colors.creamFaint} style={styles.suffix}>
@@ -103,7 +103,7 @@ export function LotCountdown({
   endsAt,
   compact = true,
   suffix,
-  endedLabel = 'Müzayede sona erdi',
+  endedLabel = 'Auction ended',
   endedTone = 'danger',
 }: {
   endsAt?: number | null;

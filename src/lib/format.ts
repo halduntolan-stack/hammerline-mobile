@@ -80,6 +80,17 @@ export function formatMoney(
   return `${formatNumber(amount, locale, decimals)} ${currency}`;
 }
 
+export function formatLotMoney(
+  value: number | null | undefined,
+  locale: Locale = 'en',
+  currency: string | null | undefined = 'USD',
+  decimals = 0,
+): string {
+  const c = String(currency || 'USD').toUpperCase();
+  if (c === 'TRY') return formatMoney(value, locale, decimals);
+  return formatMoney(value, locale, decimals, { currency: c as DisplayCurrency, noConvert: true });
+}
+
 export function formatNumber(value: number | null | undefined, locale: Locale = 'en', decimals = 0): string {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
   const amount = Number(value);

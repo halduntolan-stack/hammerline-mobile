@@ -43,7 +43,7 @@ export function ScrollScreen({
   refreshing = false,
   onRefresh,
   contentStyle,
-  bottomPadding = Spacing.xxl,
+  bottomPadding = 96,
   keyboardShouldPersistTaps = 'handled',
 }: ScrollScreenProps) {
   return (

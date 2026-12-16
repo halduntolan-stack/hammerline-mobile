@@ -70,7 +70,7 @@ export function AuctionCard({
           <Image
             source={{ uri: cover }}
             style={StyleSheet.absoluteFill}
-            contentFit="cover"
+            contentFit="contain"
             transition={200}
             cachePolicy="memory-disk"
           />
@@ -87,7 +87,7 @@ export function AuctionCard({
 
       <View style={styles.body}>
         <AppText variant={compact ? 'subtitle' : 'title'} color={Colors.cream} numberOfLines={2}>
-          {auction.name ?? 'Müzayede'}
+          {auction.name ?? 'Auction'}
         </AppText>
         {dateText || locationText ? (
           <View style={styles.metaRow}>

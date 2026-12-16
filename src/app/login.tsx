@@ -59,7 +59,10 @@ export default function LoginScreen() {
             <TextField label={t('auth.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" textContentType="emailAddress" />
             <TextField label={t('auth.password')} value={password} onChangeText={setPassword} secure textContentType="password" />
             {error ? <AppText variant="small" color={Colors.danger} style={{ marginBottom: Spacing.sm }}>{error}</AppText> : null}
-            <Button label={t('auth.submitLogin')} onPress={() => void submit()} loading={loading} fullWidth />
+            <Button label={t('auth.submitLogin')} onPress={() => void submit()} loading={loading} fullWidth style={{ marginTop: 14 }} />
+            <Pressable onPress={() => router.push('/forgot-password' as never)} style={{ marginTop: Spacing.md }}>
+              <AppText variant="small" color={Colors.gold} align="center">{t('auth.forgot')}</AppText>
+            </Pressable>
             <Pressable onPress={() => router.replace('/register')} style={{ marginTop: Spacing.lg }}>
               <AppText variant="small" color={Colors.gold} align="center">
                 {t('auth.toRegister')}

@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
 
 import { StatusPill, GlobalBrand } from '@/components/global-ui';
 import { Button } from '@/components/ui/button';
@@ -12,10 +12,10 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useCountdown } from '@/hooks/use-countdown';
 import { useBidActions } from '@/hooks/use-bid-actions';
 import { useRemote } from '@/hooks/use-remote';
-import { fetchLot } from '@/lib/api';
+import { fetchLot, fetchLots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { resolveMediaUrl } from '@/lib/config';
-import { formatCountdown, formatDate, formatMoney, initials } from '@/lib/format';
+import { formatCountdown, formatDate, formatLotMoney, initials } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { getLotArtistName, getNextBidAmount, isBiddingOpen, sortBids } from '@/lib/lot';
 import { useLive, useLiveLot } from '@/lib/live';
@@ -27,12 +27,15 @@ export default function LotDetailScreen() {
   const rawId = Array.isArray(params.id) ? params.id[0] : params.id;
   const lotId = rawId ?? '';
   const { t, locale, localizeLot } = useI18n();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { mergeLot, isOnline } = useLive();
   const remote = useRemote<Lot>((signal) => fetchLot(lotId, signal), [lotId]);
   const cached = useLiveLot(lotId);
-  const [tab, setTab] = useState<'description' | 'bids'>('description');
-  const [maxBid, setMaxBid] = useState('');
+  const [tab, setTab] = useState<'description' | 'condition' | 'shipping' | 'bids'>('description');
+  const [bidAmount, setBidAmount] = useState('');
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [imageOpen, setImageOpen] = useState(false);
+  const [priceAlert, setPriceAlert] = useState(false);
 
   useEffect(() => {
     if (remote.data) mergeLot(remote.data);
@@ -40,7 +43,7 @@ export default function LotDetailScreen() {
 
   const raw = cached ?? remote.data;
   const lot = raw ? localizeLot(raw) : null;
-  const countdown = useCountdown(lot?.endsAt);
+  const countdown = useCountdown(lot?.endsAt || lot?.auctionClosesAt);
   const bids = useMemo(() => sortBids(lot?.bids ?? []), [lot?.bids]);
   const open = lot ? isBiddingOpen(lot) : false;
   const hosted = lot?.hosting === 'platform';
@@ -48,7 +51,43 @@ export default function LotDetailScreen() {
   const nextBid = lot ? getNextBidAmount(lot) : 0;
   const image = resolveMediaUrl(lot?.images?.[0] || lot?.img);
   const artist = lot ? getLotArtistName(lot) : '';
-  const price = lot?.currentBid ?? lot?.startPrice ?? 0;
+  const price = Number(lot?.bidCount) > 0 ? (lot?.currentBid ?? lot?.startPrice ?? 0) : (lot?.startPrice ?? lot?.currentBid ?? 0);
+  const money = (v: number | null | undefined) => formatLotMoney(v, locale, lot?.currency);
+  const costHammer = Number(bidAmount || 0);
+  const costCommissionRate = Number(lot?.currentFees?.commissionRatePct ?? 10);
+  const costCommission = Math.round(costHammer * costCommissionRate / 100);
+  // The app does not always know the house country; when both countries are
+  // known and differ, cross-border supplies are zero-rated here (import VAT at
+  // the border). Otherwise the house's configured VAT rate applies.
+  const costVatRate = Number(lot?.currentFees?.vatRatePct ?? 20);
+  const costVat = Math.round((costHammer + costCommission) * costVatRate / 100);
+  const costTotal = costHammer + costCommission + costVat;
+
+  useEffect(() => {
+    if (!lot) return;
+    // Keep the bid input in sync with the live next-bid amount. When a bid
+    // lands (currentBid/bidCount changes) or the increment changes, the box
+    // must show the new required amount, not the opening price.
+    setBidAmount(String(getNextBidAmount(lot)));
+  }, [lot?.id, lot?.currentBid, lot?.bidCount, lot?.nextIncrement, lot?.status]);
+
+  // When this live lot closes, automatically continue with the next live lot
+  // of the same auction (sequential live round).
+  useEffect(() => {
+    if (!lot || !['sold', 'unsold', 'closed'].includes(String(lot.status))) return;
+    let alive = true;
+    const timer = setTimeout(() => {
+      fetchLots()
+        .then((res) => {
+          const next = res.lots
+            .filter((l) => String(l.auctionId) === String(lot.auctionId) && l.status === 'live')
+            .sort((a, b) => (parseInt(String(a.lotNo), 10) || 0) - (parseInt(String(b.lotNo), 10) || 0))[0];
+          if (alive && next && String(next.id) !== String(lot.id)) router.replace(`/lot/${next.id}` as never);
+        })
+        .catch(() => undefined);
+    }, 600);
+    return () => { alive = false; clearTimeout(timer); };
+  }, [lot?.status, lot?.auctionId, lot?.id, router]);
 
   if (remote.loading && !lot) {
     return (
@@ -87,12 +126,12 @@ export default function LotDetailScreen() {
         </AppText>
       ) : null}
 
-      <View style={styles.imageWrap}>
-        {image ? <Image source={{ uri: image }} style={styles.image} contentFit="cover" transition={220} /> : null}
+      <Pressable onPress={() => image && setImageOpen(true)} style={styles.imageWrap}>
+        {image ? <Image source={{ uri: image }} style={styles.image} contentFit="contain" transition={220} /> : null}
         <View style={styles.imageBadge}>
           <StatusPill status={lot.status} />
         </View>
-      </View>
+      </Pressable>
       <View style={styles.metaRow}>
         <AppText variant="tiny" color={Colors.gold} style={styles.eyebrow}>
           {artist.toUpperCase()}
@@ -101,6 +140,12 @@ export default function LotDetailScreen() {
           {t('common.lot')} {lot.lotNo}
         </AppText>
       </View>
+      {lot.endsAt || lot.auctionClosesAt ? (
+        <View style={styles.countdownRow}>
+          <AppText variant="tiny" color={Colors.creamMuted}>{t('common.timeLeft')}</AppText>
+          <AppText variant="small" weight="700" color={Colors.gold}>{formatCountdown(countdown, locale)}</AppText>
+        </View>
+      ) : null}
       <AppText variant="display" color={Colors.cream} style={{ fontSize: 34, lineHeight: 38, marginTop: 4 }}>
         {lot.title}
       </AppText>
@@ -114,86 +159,68 @@ export default function LotDetailScreen() {
           <StatusPill status={open ? 'open' : lot.status} />
         </View>
         <AppText variant="display" color={Colors.cream} style={{ fontSize: 40, lineHeight: 44 }}>
-          {formatMoney(price, locale)}
+          {money(price)}
         </AppText>
         {hosted ? (
           <>
-            <AppText variant="small" color={Colors.creamMuted} style={{ marginTop: Spacing.sm }}>
-              {t('lot.hostedSaleText')}
-            </AppText>
+            <AppText variant="small" color={Colors.creamMuted} style={{ marginTop: Spacing.sm }}>{t('lot.hostedSaleText')}</AppText>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: Spacing.sm }}>
               <AppText variant="tiny" color={Colors.creamFaint}>{t('common.nextBid')}</AppText>
-              <AppText variant="small" weight="700" color={Colors.gold}>{formatMoney(nextBid, locale)}</AppText>
+              <AppText variant="small" weight="700" color={Colors.gold}>{money(nextBid)}</AppText>
             </View>
-            <Button
-              label={!isAuthenticated ? t('common.signInToBid') : open ? t('common.placeBid') : t('common.closed')}
-              onPress={() => {
-                if (!isAuthenticated) {
-                  router.push('/login' as never);
-                  return;
-                }
-                void bidActions.submitBid();
-              }}
-              disabled={!open || bidActions.pending === 'bid'}
-              fullWidth
-              style={{ marginTop: Spacing.md }}
-            />
+            <AppText variant="tiny" weight="700" color={Colors.cream} style={{ marginTop: Spacing.md, marginBottom: 6 }}>{t('lot.placeBid').toUpperCase()}</AppText>
+            <View style={styles.bidStepper}>
+              <Pressable style={styles.stepBtn} onPress={() => setBidAmount(String(Math.max(nextBid, Number(bidAmount || nextBid) - (lot.nextIncrement || 100))))}><AppText variant="subtitle" color={Colors.cream}>−</AppText></Pressable>
+              <TextInput value={bidAmount} onChangeText={(v) => setBidAmount(v.replace(/[^0-9]/g, ''))} keyboardType="number-pad" style={styles.bidInput} />
+              <Pressable style={styles.stepBtn} onPress={() => setBidAmount(String(Number(bidAmount || nextBid) + (lot.nextIncrement || 100)))}><AppText variant="subtitle" color={Colors.cream}>+</AppText></Pressable>
+            </View>
+            <View style={{ flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.md }}>
+              <Button label={t('common.cancel')} variant="outline" onPress={() => setBidAmount(String(nextBid))} style={{ flex: 1 }} />
+              <Button
+                label={!isAuthenticated ? t('common.signInToBid') : open ? t('common.continue') : t('common.closed')}
+                onPress={() => { if (!isAuthenticated) { router.push('/login' as never); return; } setConfirmOpen(true); }}
+                disabled={!open || bidActions.pending === 'bid'}
+                style={{ flex: 1 }}
+              />
+            </View>
             {bidActions.feedback ? (
-              <AppText variant="tiny" color={bidActions.feedback.tone === 'success' ? Colors.tealSoft : Colors.danger} style={{ marginTop: Spacing.sm }}>
-                {bidActions.feedback.message}
-              </AppText>
-            ) : null}
-            {isAuthenticated && open ? (
-              <>
-                <TextInput
-                  value={maxBid}
-                  onChangeText={setMaxBid}
-                  keyboardType="number-pad"
-                  placeholder={t('lot.autoBid')}
-                  placeholderTextColor={Colors.creamFaint}
-                  style={styles.autoInput}
-                />
-                <Button
-                  label={t('lot.autoBid')}
-                  onPress={() => void bidActions.submitAutobid(Number(maxBid))}
-                  disabled={bidActions.pending === 'autobid' || !maxBid.trim()}
-                  variant="outline"
-                  fullWidth
-                />
-                <AppText variant="tiny" color={Colors.creamFaint} style={{ marginTop: Spacing.xs }}>{t('lot.autoBidHint')}</AppText>
-              </>
+              <AppText variant="tiny" color={bidActions.feedback.tone === 'success' ? Colors.tealSoft : Colors.danger} style={{ marginTop: Spacing.sm }}>{bidActions.feedback.message}</AppText>
             ) : null}
           </>
         ) : (
           <>
-            <AppText variant="small" color={Colors.creamMuted} style={{ marginTop: Spacing.sm }}>
-              {t('lot.partnerSaleText')}
-            </AppText>
-            <Button
-              label={t('lot.openHouseSale')}
-              onPress={() => {
-                const url = lot.sellerWebsite || `https://hammerline.bid/${locale}/auctions/${lot.auctionId}`;
-                void Linking.openURL(url);
-              }}
-              fullWidth
-              style={{ marginTop: Spacing.md }}
-            />
-            <AppText variant="tiny" color={Colors.creamFaint} style={{ marginTop: Spacing.sm }}>
-              {t('common.platformNotice')}
-            </AppText>
+            <AppText variant="small" color={Colors.creamMuted} style={{ marginTop: Spacing.sm }}>{t('lot.partnerSaleText')}</AppText>
+            <Button label={t('lot.openHouseSale')} onPress={() => { const url = lot.sellerWebsite || `https://hammerline.bid/${locale}/auctions/${lot.auctionId}`; void Linking.openURL(url); }} fullWidth style={{ marginTop: Spacing.md }} />
+            <AppText variant="tiny" color={Colors.creamFaint} style={{ marginTop: Spacing.sm }}>{t('common.platformNotice')}</AppText>
           </>
         )}
       </View>
 
-      <View style={styles.tabs}>
-        {(['description', 'bids'] as const).map((key) => (
+      <View style={styles.actionsRow}>
+        <Pressable onPress={() => void bidActions.follow()}><AppText variant="tiny" weight="700" color={lot.following ? Colors.gold : Colors.creamMuted}>{lot.following ? t('lot.following') : t('lot.follow')}</AppText></Pressable>
+        <Pressable onPress={() => setPriceAlert((v) => !v)}><AppText variant="tiny" weight="700" color={priceAlert ? Colors.gold : Colors.creamMuted}>{t('lot.priceAlert')}</AppText></Pressable>
+        <Pressable onPress={() => void Share.share({ message: `${lot.title} — ${money(price)} · ${lot.auction || ''}` })}><AppText variant="tiny" weight="700" color={Colors.creamMuted}>{t('lot.share')}</AppText></Pressable>
+      </View>
+
+      <View style={styles.costCalc}>
+        <AppText variant="tiny" weight="700" color={Colors.cream} style={{ marginBottom: 6 }}>{t('lot.costCalculator')}</AppText>
+        <AppText variant="tiny" color={Colors.creamMuted} style={{ marginBottom: 8 }}>{t('lot.costCalculatorText')}</AppText>
+        <View style={{ flexDirection: 'row', gap: Spacing.sm, alignItems: 'center' }}>
+          <TextInput value={bidAmount} onChangeText={(v) => setBidAmount(v.replace(/[^0-9]/g, ''))} keyboardType="number-pad" style={[styles.bidInput, { flex: 1 }]} />
+          <AppText variant="small" weight="700" color={Colors.cream}>{money(costTotal)}</AppText>
+        </View>
+        <AppText variant="tiny" color={Colors.creamFaint} style={{ marginTop: 6 }}>{t('lot.costCalculatorNote')}</AppText>
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+        {(['description', 'condition', 'shipping', 'bids'] as const).map((key) => (
           <Pressable key={key} onPress={() => setTab(key)} style={[styles.tab, tab === key && styles.tabActive]}>
             <AppText variant="tiny" weight="700" color={tab === key ? Colors.gold : Colors.creamFaint}>
-              {(key === 'description' ? t('common.description') : t('lot.bidHistory')).toUpperCase()}
+              {(({ description: t('common.description'), condition: t('lot.condition'), shipping: t('lot.shippingCollection'), bids: t('lot.bidHistory') } as Record<string, string>)[key]).toUpperCase()}
             </AppText>
           </Pressable>
         ))}
-      </View>
+      </ScrollView>
 
       {tab === 'description' ? (
         <View style={{ gap: Spacing.md }}>
@@ -202,8 +229,8 @@ export default function LotDetailScreen() {
           </AppText>
           <View style={styles.specs}>
             {[
-              [t('common.estimate'), `${formatMoney(lot.estLow, locale)} – ${formatMoney(lot.estHigh, locale)}`],
-              [t('common.startingBid'), formatMoney(lot.startPrice, locale)],
+              [t('common.estimate'), `${money(lot.estLow)} – ${money(lot.estHigh)}`],
+              [t('common.startingBid'), money(lot.startPrice)],
               [t('common.artist'), artist],
               [t('common.year'), String(lot.year ?? '—')],
               [t('common.technique'), lot.technique || '—'],
@@ -219,6 +246,10 @@ export default function LotDetailScreen() {
           <AppText variant="small" color={Colors.creamMuted}>{t('auction.termsText')}</AppText>
           <AppText variant="small" color={Colors.creamMuted}>{t('lot.conditionText')}</AppText>
         </View>
+      ) : tab === 'condition' ? (
+        <AppText variant="body" color={Colors.creamMuted}>{String(lot.condition || t('lot.conditionText'))}</AppText>
+      ) : tab === 'shipping' ? (
+        <AppText variant="body" color={Colors.creamMuted}>{t('lot.shippingText')}</AppText>
       ) : (
         <View>
           {bids.length === 0 ? (
@@ -232,7 +263,7 @@ export default function LotDetailScreen() {
                 <AppText variant="small" color={Colors.cream} style={{ flex: 1 }}>
                   {bid.isMine ? t('lot.you') : t('lot.privacy')}
                 </AppText>
-                <AppText variant="small" weight="700" color={Colors.cream}>{formatMoney(bid.amount ?? bid.price, locale)}</AppText>
+                <AppText variant="small" weight="700" color={Colors.cream}>{money(bid.amount ?? bid.price)}</AppText>
               </View>
             ))
           )}
@@ -241,6 +272,27 @@ export default function LotDetailScreen() {
       <AppText variant="tiny" color={Colors.creamFaint} style={{ marginTop: Spacing.md }}>
         {t('lot.shippingText')}
       </AppText>
+      <Modal visible={imageOpen} transparent animationType="fade" onRequestClose={() => setImageOpen(false)}>
+        <Pressable style={styles.imageModal} onPress={() => setImageOpen(false)}>
+          {image ? <Image source={{ uri: image }} style={styles.imageModalImg} contentFit="contain" /> : null}
+          <AppText variant="tiny" color={Colors.cream} style={{ textAlign: 'center', marginTop: 12 }}>{t('common.tapToClose')}</AppText>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={confirmOpen} transparent animationType="fade" onRequestClose={() => setConfirmOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <AppText variant="title" color={Colors.cream}>{t('lot.confirmBidTitle')}</AppText>
+            <AppText variant="small" color={Colors.creamMuted} style={{ marginTop: 8 }}>{t('lot.confirmBidText')}</AppText>
+            <AppText variant="display" color={Colors.cream} style={{ fontSize: 32, marginTop: Spacing.md }}>{money(Number(bidAmount || nextBid))}</AppText>
+            <View style={{ flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.lg }}>
+              <Button label={t('common.cancel')} variant="outline" onPress={() => setConfirmOpen(false)} style={{ flex: 1 }} />
+              <Button label={t('lot.confirmBid')} onPress={() => { setConfirmOpen(false); void bidActions.submitBid(); }} style={{ flex: 1 }} />
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       <View style={{ height: Spacing.xxl }} />
     </ScrollScreen>
   );
@@ -253,11 +305,20 @@ const styles = StyleSheet.create({
   image: { width: '100%', height: '100%' },
   imageBadge: { position: 'absolute', left: 12, top: 12 },
   metaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: Spacing.md },
+  countdownRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: Spacing.sm, paddingVertical: 8, paddingHorizontal: Spacing.md, borderWidth: 1, borderColor: Colors.navyLine, borderRadius: Radius.md, backgroundColor: Colors.navySoft },
   eyebrow: { letterSpacing: 1.4, fontSize: 9 },
   pricePanel: { marginTop: Spacing.lg, padding: Spacing.lg, borderRadius: Radius.lg, backgroundColor: Colors.navySoft, borderWidth: 1, borderColor: Colors.navyLine },
   priceTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
-  autoInput: { height: 46, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.navyLine, backgroundColor: Colors.navyDeep, color: Colors.cream, paddingHorizontal: Spacing.md, fontSize: 14, marginTop: Spacing.md, marginBottom: Spacing.sm },
-  tabs: { flexDirection: 'row', gap: Spacing.lg, marginTop: Spacing.lg, borderBottomWidth: 1, borderBottomColor: 'rgba(23,19,15,0.1)' },
+  bidStepper: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  stepBtn: { width: 46, height: 46, borderWidth: 1, borderColor: Colors.navyLine, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.navy },
+  bidInput: { flex: 1, height: 46, borderWidth: 1, borderColor: Colors.navyLine, backgroundColor: Colors.navy, color: Colors.cream, paddingHorizontal: Spacing.md, fontSize: 16, textAlign: 'center' },
+  actionsRow: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.sm, paddingVertical: Spacing.md, borderBottomWidth: 1, borderBottomColor: 'rgba(23,19,15,0.1)' },
+  costCalc: { marginTop: Spacing.lg, padding: Spacing.lg, borderWidth: 1, borderColor: Colors.navyLine, backgroundColor: Colors.navySoft },
+  imageModal: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center', padding: Spacing.lg },
+  imageModalImg: { width: '100%', height: '78%' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: Spacing.lg },
+  modalCard: { backgroundColor: Colors.navy, borderRadius: Radius.lg, padding: Spacing.lg, borderWidth: 1, borderColor: Colors.navyLine },
+  tabs: { flexDirection: 'row', gap: Spacing.lg, marginTop: Spacing.lg, borderBottomWidth: 1, borderBottomColor: 'rgba(23,19,15,0.1)', paddingRight: Spacing.lg },
   tab: { paddingVertical: Spacing.sm, borderBottomWidth: 1, borderBottomColor: 'transparent' },
   tabActive: { borderBottomColor: Colors.gold },
   specs: { borderTopWidth: 1, borderTopColor: 'rgba(23,19,15,0.1)' },

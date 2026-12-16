@@ -43,8 +43,7 @@ export default function SelectScreen() {
           return (
             <Pressable key={sale.id} style={[styles.card, { width: cardWidth }]} onPress={() => router.push(`/select/${sale.id}` as never)}>
               <View style={[styles.imageWrap, { height: cardWidth * 1.05 }]}>
-                {image ? <Image source={{ uri: image }} style={styles.image} contentFit="cover" transition={200} /> : null}
-                <View style={styles.badge}><AppText variant="tiny" weight="700" color={Colors.navyDeep}>{t('select.eyebrow').toUpperCase()}</AppText></View>
+                {image ? <Image source={{ uri: image }} style={styles.image} contentFit="contain" transition={200} /> : null}
               </View>
               <AppText variant="tiny" weight="700" color={Colors.gold} numberOfLines={1} style={{ marginTop: Spacing.sm }}>{sale.artistName?.toUpperCase()}</AppText>
               <AppText variant="subtitle" color={Colors.cream} numberOfLines={2} style={{ marginTop: 4 }}>{sale.title}</AppText>

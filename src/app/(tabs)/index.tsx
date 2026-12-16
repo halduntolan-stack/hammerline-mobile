@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AuctionTile, GlobalBrand, HeaderActions, LanguagePicker, LotTile, SectionHead, StatusPill } from '@/components/global-ui';
 import { Button } from '@/components/ui/button';
@@ -10,10 +10,11 @@ import { ScrollScreen } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
 import { Colors, Radius, Shadow, Spacing } from '@/constants/theme';
 import { useRemote } from '@/hooks/use-remote';
-import { fetchAuctions, fetchLots } from '@/lib/api';
+import { fetchAfterHammerLots, fetchAuctions, fetchLots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { resolveMediaUrl } from '@/lib/config';
-import { formatCountdown, computeCountdown } from '@/lib/format';
+import { formatCountdown, formatLotMoney } from '@/lib/format';
+import { useCountdown } from '@/hooks/use-countdown';
 import { useI18n } from '@/lib/i18n';
 import { mergeLotsWithLive, useLive } from '@/lib/live';
 import type { Auction, Lot } from '@/lib/types';
@@ -26,16 +27,18 @@ export default function HomeScreen() {
   const [langOpen, setLangOpen] = useState(false);
   const lotsRemote = useRemote((signal) => fetchLots(signal), []);
   const auctionsRemote = useRemote((signal) => fetchAuctions(signal), []);
+  const athRemote = useRemote((signal) => fetchAfterHammerLots(signal), []);
 
   const allLots = mergeLotsWithLive(lotsRemote.data?.lots ?? [], liveLots);
   const lots = allLots.map(localizeLot);
   const auctions = (auctionsRemote.data ?? []).map(localizeAuction);
   const ongoing = auctions.filter((a) => a.status === 'open' || a.status === 'live');
   const feature = ongoing[0] ?? null;
+  const athLots = (athRemote.data ?? []).slice(0, 3);
   const featureLots = feature ? lots.filter((l) => String(l.auctionId) === String(feature.id)) : lots;
   const heroLot = featureLots.find((l) => l.images?.length) ?? lots.find((l) => l.images?.length);
   const heroImage = resolveMediaUrl(heroLot?.images?.[0]);
-  const countdown = computeCountdown(feature?.biddingClosesAt ?? null);
+  const countdown = useCountdown(feature?.biddingClosesAt ?? null);
   const past = auctions.filter((auction) => {
     if (auction.status !== 'past') return false;
     const end = Number(auction.biddingClosesAt) || Math.max(0, ...lots.filter((l) => String(l.auctionId) === String(auction.id) && l.endsAt).map((l) => Number(l.endsAt)));
@@ -71,8 +74,8 @@ export default function HomeScreen() {
       </View>
 
       {heroImage ? (
-        <View style={styles.heroImageWrap}>
-          <Image source={{ uri: heroImage }} style={styles.heroImage} contentFit="cover" transition={250} />
+        <Pressable onPress={() => feature ? router.push(`/auction/${feature.id}` as never) : router.push('/auctions' as never)} style={styles.heroImageWrap}>
+          <Image source={{ uri: heroImage }} style={styles.heroImage} contentFit="contain" transition={250} />
           <View style={styles.heroOverlay}>
             <AppText variant="tiny" color={Colors.gold} style={styles.eyebrow}>
               {t('home.liveEyebrow').toUpperCase()}
@@ -89,8 +92,34 @@ export default function HomeScreen() {
               </View>
             ) : null}
           </View>
-        </View>
+        </Pressable>
       ) : null}
+
+      <View style={styles.athBand}>
+        <AppText variant="tiny" color={Colors.gold} style={styles.eyebrow}>{t('ath.eyebrow').toUpperCase()}</AppText>
+        <AppText variant="title" color={Colors.paper} style={{ marginTop: 8 }}>{t('ath.homeTitle')}</AppText>
+        <AppText variant="small" color={Colors.paperMuted} style={{ marginTop: Spacing.sm, lineHeight: 20 }}>{t('ath.homeText')}</AppText>
+        <View style={{ marginTop: Spacing.md }}>
+          <Button label={t('ath.explore')} size="sm" onPress={() => router.push('/after-the-hammer' as never)} />
+        </View>
+        {athLots.length > 0 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md, marginTop: Spacing.lg, paddingRight: Spacing.lg }}>
+            {athLots.map((lot) => {
+              const img = resolveMediaUrl(lot.image);
+              return (
+                <Pressable key={lot.id} onPress={() => router.push(`/after-the-hammer/${lot.id}` as never)} style={styles.athMini}>
+                  {img ? <Image source={{ uri: img }} style={styles.athMiniImage} contentFit="contain" transition={200} /> : <View style={[styles.athMiniImage, { backgroundColor: Colors.navySoft }]} />}
+                  <View style={{ padding: Spacing.sm }}>
+                    <AppText variant="tiny" color={Colors.gold} numberOfLines={1}>{lot.houseLabel || 'Verified auction house'}</AppText>
+                    <AppText variant="small" color={Colors.paper} numberOfLines={1} style={{ marginTop: 2 }}>{lot.title || 'Untitled'}</AppText>
+                    <AppText variant="tiny" color={Colors.paperMuted} style={{ marginTop: 4 }}>{formatLotMoney(Number(lot.allInPrice || lot.askingPrice || 0), locale, lot.currency)}</AppText>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null}
+      </View>
 
       {lotsRemote.loading && !lots.length ? <LoadingState label={t('common.loading')} /> : null}
 
@@ -105,7 +134,7 @@ export default function HomeScreen() {
             <AuctionTile auction={auction} onPress={() => router.push(`/auction/${auction.id}` as never)} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingRight: Spacing.lg, gap: Spacing.md }}>
               {boardLots.map((lot) => (
-                <LotTile key={lot.id} lot={lot} onPress={() => router.push(`/lot/${lot.id}` as never)} />
+                <LotTile key={lot.id} lot={lot} countdownAt={lot.endsAt || Number(auction.biddingClosesAt) || null} onPress={() => router.push(`/lot/${lot.id}` as never)} />
               ))}
             </ScrollView>
             <AppText variant="tiny" color={Colors.creamFaint} style={{ marginTop: Spacing.sm }}>
@@ -163,6 +192,12 @@ export default function HomeScreen() {
           onPress={() => router.push(isAuthenticated ? '/profile' : '/register')}
           style={{ marginTop: Spacing.md }}
         />
+        <Button
+          label={t('apply.cta')}
+          variant="outline"
+          onPress={() => router.push('/apply' as never)}
+          style={{ marginTop: Spacing.sm }}
+        />
       </View>
       <AppText variant="tiny" color={Colors.creamFaint} align="center" style={{ marginTop: Spacing.lg }}>
         {t('common.demo')} · {t('common.currencyNote')}
@@ -184,4 +219,7 @@ const styles = StyleSheet.create({
   heroMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Spacing.sm },
   step: { flexDirection: 'row', gap: Spacing.md, paddingVertical: Spacing.md, borderTopWidth: 1, borderTopColor: 'rgba(23,19,15,0.1)' },
   cta: { marginTop: Spacing.xl, padding: Spacing.lg, borderRadius: Radius.lg, backgroundColor: Colors.navySoft, borderWidth: 1, borderColor: Colors.navyLine },
+  athBand: { backgroundColor: Colors.navyDeep, borderRadius: Radius.xl, padding: Spacing.xl, marginTop: Spacing.xl, marginBottom: Spacing.lg },
+  athMini: { width: 170, backgroundColor: 'rgba(245,239,227,0.06)', borderRadius: Radius.md, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(245,239,227,0.14)' },
+  athMiniImage: { width: '100%', height: 92 },
 });

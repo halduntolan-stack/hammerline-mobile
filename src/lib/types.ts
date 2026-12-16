@@ -11,6 +11,7 @@ export interface LotFeeBreakdown {
   vat?: number;
   total?: number;
   commissionRatePct?: number;
+  vatRatePct?: number;
 }
 
 export interface BidEntry {
@@ -53,9 +54,11 @@ export interface Lot {
   images?: string[];
   img?: string;
   buyNowPrice?: number | null;
+  currency?: 'USD' | 'EUR' | 'GBP' | 'TRY';
   hammer?: number | null;
   featured?: boolean;
   endsAt?: number;
+  auctionClosesAt?: number | null;
   endDate?: string;
   bidCount?: number;
   bids?: BidEntry[];
@@ -213,6 +216,7 @@ export type MyBid = {
   lotTitle?: string | null;
   auction?: string | null;
   amount: number;
+  currency?: string | null;
   at: number;
   isWinning?: boolean;
   lotStatus?: string | null;
@@ -264,3 +268,27 @@ export interface NotificationItem {
   readAt?: number | null;
   createdAt?: number;
 }
+
+export type AfterHammerLot = {
+  id: number;
+  title?: string;
+  artist?: string;
+  category?: string;
+  technique?: string;
+  dimensions?: string;
+  year?: string;
+  description?: string;
+  image?: string;
+  sellerName?: string;
+  sellerSlug?: string;
+  houseLabel?: string;
+  askingPrice?: number;
+  allInPrice?: number;
+  currency?: string;
+  saleEndsAt?: number;
+  buyerPremiumPct?: number;
+  vatPct?: number;
+  shippingEstimate?: number;
+  status?: string;
+  createdAt?: number;
+};

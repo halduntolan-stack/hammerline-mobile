@@ -424,18 +424,18 @@ export function mergeLotsWithLive(lots: Lot[], live: Record<string, Lot>): Lot[]
 
 /** Bağlantı durumunu Türkçe etikete çevirir. */
 export function liveStatusLabel(status: LiveStatus, isOnline: boolean): string {
-  if (!isOnline) return 'Çevrimdışı';
+  if (!isOnline) return 'Offline';
   switch (status) {
     case 'live':
-      return 'Canlı';
+      return 'Live';
     case 'connecting':
-      return 'Bağlanıyor';
+      return 'Connecting';
     case 'retrying':
-      return 'Yeniden bağlanıyor';
+      return 'Reconnecting';
     case 'paused':
-      return 'Duraklatıldı';
+      return 'Paused';
     default:
-      return 'Beklemede';
+      return 'Idle';
   }
 }
 

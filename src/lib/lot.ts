@@ -48,30 +48,30 @@ export type PriceKind = 'opening' | 'current' | 'sold' | 'unsold' | 'none';
 export function getPriceInfo(lot: Lot): { kind: PriceKind; label: string; amount?: number } {
   const status = lot.status ?? '';
   if (status === 'sold') {
-    return { kind: 'sold', label: 'Satıldı', amount: lot.hammer ?? lot.currentBid };
+    return { kind: 'sold', label: 'Sold', amount: lot.hammer ?? lot.currentBid };
   }
   if (status === 'unsold') {
-    return { kind: 'unsold', label: 'Satılmadı', amount: lot.currentBid ?? lot.startPrice };
+    return { kind: 'unsold', label: 'Unsold', amount: lot.currentBid ?? lot.startPrice };
   }
   if (status === 'closed') {
-    return { kind: 'unsold', label: 'Kapandı', amount: lot.currentBid ?? lot.startPrice };
+    return { kind: 'unsold', label: 'Closed', amount: lot.currentBid ?? lot.startPrice };
   }
   const noBids = !lot.bidCount || lot.bidCount <= 0;
   if (noBids) {
     const amount = lot.startPrice ?? lot.currentBid;
-    if (!amount) return { kind: 'none', label: 'Açılış fiyatı' };
-    return { kind: 'opening', label: lot.showOpeningPrice ? 'Açılış fiyatı' : 'Başlangıç', amount };
+    if (!amount) return { kind: 'none', label: 'Opening price' };
+    return { kind: 'opening', label: lot.showOpeningPrice ? 'Opening price' : 'Starting bid', amount };
   }
-  return { kind: 'current', label: 'Güncel pey', amount: lot.currentBid };
+  return { kind: 'current', label: 'Current bid', amount: lot.currentBid };
 }
 
 export function getLotStatusLabel(lot: Lot): { label: string; live: boolean } {
   const status = (lot.status ?? '').toLowerCase();
-  if (status === 'sold') return { label: 'Satıldı', live: false };
-  if (status === 'unsold') return { label: 'Satılmadı', live: false };
-  if (status === 'closed') return { label: 'Kapandı', live: false };
-  if (status === 'upcoming') return { label: 'Yaklaşan', live: false };
-  return { label: 'Canlı', live: true };
+  if (status === 'sold') return { label: 'Sold', live: false };
+  if (status === 'unsold') return { label: 'Unsold', live: false };
+  if (status === 'closed') return { label: 'Closed', live: false };
+  if (status === 'upcoming') return { label: 'Upcoming', live: false };
+  return { label: 'Live', live: true };
 }
 
 /**
@@ -85,7 +85,7 @@ export function getLotStatusLabel(lot: Lot): { label: string; live: boolean } {
  */
 export function isBiddingOpen(lot: Lot): boolean {
   const status = (lot.status ?? 'open').toLowerCase();
-  return status === 'open';
+  return status === 'open' || status === 'live';
 }
 
 export function sortBids<T extends { amount?: number; price?: number; at?: string | number; createdAt?: string | number }>(

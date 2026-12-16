@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingState } from '@/components/ui/feedback';
@@ -25,6 +25,7 @@ export default function SelectDetailScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
+  const [imageOpen, setImageOpen] = useState(false);
 
   const send = async () => {
     setError('');
@@ -42,7 +43,11 @@ export default function SelectDetailScreen() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: Colors.navy }} contentContainerStyle={{ padding: Spacing.lg, paddingTop: 48, paddingBottom: 80, gap: Spacing.lg }}>
       <Pressable onPress={() => router.back()}><AppText variant="small" color={Colors.gold}>← {t('common.back')}</AppText></Pressable>
-      {image ? <Image source={{ uri: image }} style={styles.hero} contentFit="cover" /> : null}
+      {image ? (
+        <Pressable onPress={() => setImageOpen(true)}>
+          <Image source={{ uri: image }} style={styles.hero} contentFit="contain" />
+        </Pressable>
+      ) : null}
       <AppText variant="tiny" weight="700" color={Colors.gold}>{sale.artistName?.toUpperCase()}</AppText>
       <AppText variant="display" color={Colors.cream}>{sale.title}</AppText>
       <AppText variant="small" color={Colors.creamMuted}>{[sale.year, sale.technique, sale.dims].filter(Boolean).join(' · ')}</AppText>
@@ -72,6 +77,12 @@ export default function SelectDetailScreen() {
           </View>
         )}
       </View>
+      <Modal visible={imageOpen} transparent animationType="fade" onRequestClose={() => setImageOpen(false)}>
+        <Pressable style={styles.imageModal} onPress={() => setImageOpen(false)}>
+          {image ? <Image source={{ uri: image }} style={styles.imageModalImg} contentFit="contain" /> : null}
+          <AppText variant="tiny" color={Colors.cream} style={{ textAlign: 'center', marginTop: 12 }}>{t('common.tapToClose')}</AppText>
+        </Pressable>
+      </Modal>
     </ScrollView>
   );
 }
@@ -79,6 +90,8 @@ export default function SelectDetailScreen() {
 const styles = StyleSheet.create({
   center: { flex: 1, backgroundColor: Colors.navy, padding: Spacing.lg, justifyContent: 'center' },
   hero: { width: '100%', height: 340, borderRadius: Radius.md, backgroundColor: Colors.navySoft },
+  imageModal: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center', padding: Spacing.lg },
+  imageModalImg: { width: '100%', height: '78%' },
   card: { borderWidth: 1, borderColor: Colors.navyLine, borderRadius: Radius.md, padding: Spacing.lg, backgroundColor: Colors.navySoft },
   checkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm },
   checkbox: { width: 20, height: 20, borderRadius: 3, borderWidth: 1, borderColor: Colors.creamFaint, alignItems: 'center', justifyContent: 'center', marginTop: 1 },

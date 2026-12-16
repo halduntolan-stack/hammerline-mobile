@@ -11,7 +11,7 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useRemote } from '@/hooks/use-remote';
 import { fetchMyProfile, requestAccountDeletion } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatDate, formatLotMoney, formatMoney } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 
 export default function ProfileScreen() {
@@ -42,6 +42,7 @@ export default function ProfileScreen() {
           <View style={{ gap: Spacing.sm, marginTop: Spacing.lg }}>
             <Button label={t('common.signIn')} onPress={() => router.push('/login')} fullWidth />
             <Button label={t('common.register')} variant="outline" onPress={() => router.push('/register')} fullWidth />
+            <Button label={t('apply.cta')} variant="outline" onPress={() => router.push('/apply' as never)} fullWidth />
           </View>
         </View>
       ) : (
@@ -88,7 +89,7 @@ export default function ProfileScreen() {
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
                     <AppText variant="small" weight="700" color={Colors.gold}>
-                      {formatMoney(bid.amount, locale)}
+                      {formatLotMoney(bid.amount, locale, bid.currency)}
                     </AppText>
                     <AppText variant="tiny" color={bid.isWinning ? Colors.tealSoft : Colors.creamFaint}>
                       {bid.isWinning ? t('common.youAreWinning') : t('common.bids')}
@@ -114,6 +115,13 @@ export default function ProfileScreen() {
               <AppText variant="small" weight="700" color={Colors.gold}>
                 {locale.toUpperCase()}
               </AppText>
+            </Pressable>
+          </View>
+
+          <View style={styles.card}>
+            <Pressable onPress={() => router.push('/apply' as never)} style={styles.row}>
+              <AppText variant="small" color={Colors.creamMuted}>{t('apply.cta')}</AppText>
+              <AppText variant="small" color={Colors.gold}>›</AppText>
             </Pressable>
           </View>
 

@@ -7,7 +7,8 @@ import { Colors, Radius, Shadow, Spacing, Typography } from '@/constants/theme';
 import { resolveMediaUrl } from '@/lib/config';
 import { fetchNotifications } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { formatMoney, formatCountdown, computeCountdown } from '@/lib/format';
+import { formatMoney, formatLotMoney, formatCountdown } from '@/lib/format';
+import { useCountdown } from '@/hooks/use-countdown';
 import { useI18n, locales, type Locale } from '@/lib/i18n';
 import type { Auction, Lot } from '@/lib/types';
 
@@ -103,26 +104,29 @@ export function StatusPill({ status }: { status?: string }) {
   return <Badge label={t(`status.${status || 'closed'}` as any)} tone={tone} dot={status === 'live' || status === 'open'} />;
 }
 
-export function LotTile({ lot, onPress, width = 172 }: { lot: Lot; onPress?: () => void; width?: number }) {
+export function LotTile({ lot, onPress, width = 172, hideStatus = false, countdownAt }: { lot: Lot; onPress?: () => void; width?: number; hideStatus?: boolean; countdownAt?: number | null }) {
   const router = useRouter();
   const { locale, t } = useI18n();
   const image = resolveMediaUrl(lot.images?.[0] || lot.img);
-  const countdown = computeCountdown(lot.endsAt);
+  const targetEndsAt = countdownAt ?? lot.endsAt;
+  const countdown = useCountdown(targetEndsAt);
   const closed = ['closed', 'sold', 'unsold'].includes(String(lot.status));
-  const price = lot.currentBid ?? lot.startPrice ?? 0;
+  const price = Number(lot.bidCount) > 0 ? (lot.currentBid ?? lot.startPrice ?? 0) : (lot.startPrice ?? lot.currentBid ?? 0);
   const artist = typeof lot.artist === 'string' ? lot.artist : lot.artist?.name;
 
   return (
     <Pressable onPress={onPress ?? (() => router.push(`/lot/${lot.id}` as never))} style={({ pressed }) => [styles.lotTile, { width }, pressed && { opacity: 0.85 }]}>
       <View style={styles.lotImage}>
         {image ? (
-          <Image source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={180} cachePolicy="memory-disk" />
+          <Image source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit="contain" transition={180} cachePolicy="memory-disk" />
         ) : (
           <View style={[StyleSheet.absoluteFill, { backgroundColor: Colors.navySoft }]} />
         )}
-        <View style={styles.lotBadge}>
-          <StatusPill status={lot.status} />
-        </View>
+        {!hideStatus ? (
+          <View style={styles.lotBadge}>
+            <StatusPill status={lot.status} />
+          </View>
+        ) : null}
       </View>
       <View style={{ gap: 4, marginTop: Spacing.sm }}>
         <AppText variant="tiny" color={Colors.gold} numberOfLines={1} style={styles.eyebrow}>
@@ -137,10 +141,10 @@ export function LotTile({ lot, onPress, width = 172 }: { lot: Lot; onPress?: () 
               {closed && lot.status === 'sold' ? t('common.soldFor') : t('common.currentBid')}
             </AppText>
             <AppText variant="small" weight="700" color={Colors.cream}>
-              {formatMoney(closed && lot.status === 'sold' ? lot.hammer ?? price : price, locale)}
+              {formatLotMoney(closed && lot.status === 'sold' ? lot.hammer ?? price : price, locale, lot.currency)}
             </AppText>
           </View>
-          {!closed && lot.endsAt ? (
+          {!closed && targetEndsAt ? (
             <View style={{ alignItems: 'flex-end' }}>
               <AppText variant="tiny" color={Colors.creamFaint}>
                 {t('common.timeLeft')}
@@ -160,12 +164,12 @@ export function AuctionTile({ auction, onPress }: { auction: Auction; onPress?: 
   const router = useRouter();
   const { locale, t } = useI18n();
   const image = resolveMediaUrl(auction.bannerImage || auction.coverImage);
-  const countdown = computeCountdown(auction.biddingClosesAt);
+  const countdown = useCountdown(auction.biddingClosesAt);
   const categoryLabel = auction.category === 'resim-heykel' ? t('category.resim-heykel') : auction.category;
   return (
     <Pressable onPress={onPress ?? (() => router.push(`/auction/${auction.id}` as never))} style={({ pressed }) => [styles.auctionTile, pressed && { opacity: 0.9 }]}>
       <View style={styles.auctionImage}>
-        {image ? <Image source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={180} /> : null}
+        {image ? <Image source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit="contain" transition={180} /> : null}
         <View style={styles.lotBadge}>
           <StatusPill status={auction.status} />
         </View>
@@ -183,8 +187,8 @@ export function AuctionTile({ auction, onPress }: { auction: Auction; onPress?: 
           </AppText>
         ) : null}
         {auction.sellerName ? (
-          <AppText variant="tiny" color={Colors.gold}>
-            {t('house.presentedBy')} {auction.sellerName}
+          <AppText variant="body" weight="700" color={Colors.gold}>
+            {auction.sellerName}
           </AppText>
         ) : null}
         <View style={styles.auctionFoot}>

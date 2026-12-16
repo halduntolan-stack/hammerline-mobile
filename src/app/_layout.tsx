@@ -1,10 +1,11 @@
 import { DefaultTheme, ThemeProvider } from 'expo-router';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, usePathname, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { GlobalFooter } from '@/components/global-footer';
 
 import { Colors } from '@/constants/theme';
 import { AuthProvider } from '@/lib/auth';
@@ -31,6 +32,7 @@ const navigationTheme = {
 
 export default function RootLayout() {
   const router = useRouter();
+  const pathname = usePathname();
   useEffect(() => {
     configureNotificationHandler();
     void SplashScreen.hideAsync().catch(() => {});
@@ -48,6 +50,7 @@ export default function RootLayout() {
           <AuthProvider>
             <LiveProvider>
               <StatusBar style="dark" />
+            <View style={{ flex: 1 }}>
             <Stack
               screenOptions={{
                 headerShown: false,
@@ -56,12 +59,17 @@ export default function RootLayout() {
               }}>
               <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
               <Stack.Screen name="lot/[id]" />
+              <Stack.Screen name="after-the-hammer/index" />
+              <Stack.Screen name="after-the-hammer/[id]" />
               <Stack.Screen name="auction/[id]" />
               <Stack.Screen name="notifications" />
               <Stack.Screen name="login" options={{ animation: 'slide_from_bottom', presentation: 'modal' }} />
               <Stack.Screen name="register" options={{ animation: 'slide_from_bottom', presentation: 'modal' }} />
+              <Stack.Screen name="forgot-password" options={{ animation: 'slide_from_bottom', presentation: 'modal' }} />
               <Stack.Screen name="about" />
               </Stack>
+              <GlobalFooter />
+            </View>
             </LiveProvider>
           </AuthProvider>
         </I18nProvider>

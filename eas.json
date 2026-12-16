@@ -15,10 +15,20 @@
       }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "ios": {
+        "credentialsSource": "local"
+      }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascApiKeyPath": "./credentials/AuthKey.p8",
+        "ascApiKeyId": "Q3J52HA4S3",
+        "ascApiKeyIssuerId": "2caf775c-5061-487a-ba05-5272448c9635",
+        "ascAppId": "6841578976"
+      }
+    }
   }
 }

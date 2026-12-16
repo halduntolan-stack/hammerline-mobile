@@ -20,7 +20,7 @@ export default function AuctionDetailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
-  const { t, locale, translations, localizeAuction, localizeLot } = useI18n();
+  const { t, locale, localizeAuction, localizeLot } = useI18n();
   const { width } = useWindowDimensions();
   const { lots: liveLots } = useLive();
   const remote = useRemote(
@@ -38,12 +38,10 @@ export default function AuctionDetailScreen() {
   const countdown = useCountdown(auction?.biddingClosesAt);
   const lots = useMemo(() => {
     const merged = mergeLotsWithLive(remote.data?.lots ?? [], liveLots);
-    const translated = new Set(Object.keys(translations?.lots ?? {}));
     return merged
       .filter((lot) => String(lot.auctionId) === String(id))
-      .filter((lot) => translated.size === 0 || translated.has(String(lot.id)))
       .map(localizeLot);
-  }, [remote.data, liveLots, id, translations, localizeLot]);
+  }, [remote.data, liveLots, id, localizeLot]);
   const image = resolveMediaUrl(auction?.bannerImage || auction?.coverImage);
   const contentWidth = Math.min(width, 720) - Spacing.lg * 2;
   const tileWidth = (contentWidth - Spacing.md) / 2;
@@ -71,8 +69,11 @@ export default function AuctionDetailScreen() {
         <GlobalBrand compact />
         <View style={{ width: 36 }} />
       </View>
+      {auction.sellerName ? (
+        <AppText variant="title" color={Colors.gold} style={{ marginBottom: Spacing.sm }}>{auction.sellerName}</AppText>
+      ) : null}
       <View style={styles.hero}>
-        {image ? <Image source={{ uri: image }} style={styles.heroImage} contentFit="cover" transition={200} /> : null}
+        {image ? <Image source={{ uri: image }} style={styles.heroImage} contentFit="contain" transition={200} /> : null}
         <View style={styles.heroOverlay}>
           <StatusPill status={auction.status} />
           <AppText variant="display" color={Colors.cream} style={{ fontSize: 32, lineHeight: 35, marginTop: Spacing.sm }}>
@@ -82,7 +83,7 @@ export default function AuctionDetailScreen() {
       </View>
       <View style={styles.meta}>
         {[
-          [t('common.auction'), String(auction.category || '—')],
+          [t('common.auction'), auction.category ? t(`category.${auction.category}` as never) : '—'],
           [t('auctions.closes'), auction.biddingClosesAt ? formatDate(auction.biddingClosesAt, true, locale) : '—'],
           [t('common.timeLeft'), countdown.ended ? t('common.ended') : formatCountdown(countdown, locale)],
           [t('common.lots'), String(auction.lotCount ?? lots.length)],
@@ -103,7 +104,7 @@ export default function AuctionDetailScreen() {
       </AppText>
       <View style={styles.grid}>
         {lots.map((lot) => (
-          <LotTile key={lot.id} lot={lot} width={tileWidth} onPress={() => router.push(`/lot/${lot.id}` as never)} />
+          <LotTile key={lot.id} lot={lot} width={tileWidth} hideStatus countdownAt={lot.endsAt || Number(auction.biddingClosesAt) || null} onPress={() => router.push(`/lot/${lot.id}` as never)} />
         ))}
       </View>
       <AppText variant="small" color={Colors.creamMuted} style={{ marginTop: Spacing.lg }}>
@@ -119,7 +120,7 @@ const styles = StyleSheet.create({
   back: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: Colors.navyLine, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.navySoft },
   hero: { width: '100%', aspectRatio: 4 / 3, borderRadius: Radius.lg, overflow: 'hidden', backgroundColor: Colors.navySoft },
   heroImage: { width: '100%', height: '100%' },
-  heroOverlay: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: Spacing.lg, backgroundColor: 'rgba(7,19,31,0.75)' },
+  heroOverlay: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: Spacing.md, paddingVertical: 10, backgroundColor: 'rgba(7,19,31,0.52)' },
   meta: { marginTop: Spacing.md, borderTopWidth: 1, borderTopColor: 'rgba(23,19,15,0.1)' },
   metaRow: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.md, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: 'rgba(23,19,15,0.08)' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },

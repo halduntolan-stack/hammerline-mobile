@@ -27,7 +27,7 @@ export const LotCard = memo(function LotCard({ lot, variant = 'grid', highlight 
   const status = getLotStatusLabel(lot);
   const artist = getLotArtistName(lot);
   const biddingOpen = isBiddingOpen(lot);
-  const endedLabel = biddingOpen ? 'Kapanış bekleniyor' : status.label;
+  const endedLabel = biddingOpen ? 'Closing soon' : status.label;
 
   const open = () => router.push(`/lot/${lot.id}`);
 
@@ -47,7 +47,7 @@ export const LotCard = memo(function LotCard({ lot, variant = 'grid', highlight 
             {highlight ? <Badge label={t('status.live')} tone="live" dot /> : null}
           </View>
           <AppText variant="small" weight="600" color={Colors.cream} numberOfLines={2}>
-            {lot.title ?? 'İsimsiz lot'}
+            {lot.title ?? 'Untitled lot'}
           </AppText>
           <AppText variant="tiny" color={Colors.creamFaint} numberOfLines={1}>
             {[artist, lot.auction ? String(lot.auction) : null].filter(Boolean).join(' · ')}
@@ -93,7 +93,7 @@ export const LotCard = memo(function LotCard({ lot, variant = 'grid', highlight 
           {highlight ? <Badge label={t('status.live')} tone="live" dot /> : null}
         </View>
         <AppText variant="small" weight="600" color={Colors.cream} numberOfLines={2} style={styles.gridTitle}>
-          {lot.title ?? 'İsimsiz lot'}
+          {lot.title ?? 'Untitled lot'}
         </AppText>
         <View style={styles.gridBottom}>
           <View style={styles.gridPriceRow}>

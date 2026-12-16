@@ -2,7 +2,7 @@
   "expo": {
     "name": "Hammerline",
     "slug": "hammerline",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "hammerline",
@@ -15,13 +15,13 @@
         "UIUserInterfaceStyle": "Light",
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "23",
+      "buildNumber": "24",
       "entitlements": {
         "aps-environment": "production"
       }
     },
     "android": {
-      "package": "com.hammerline.app",
+      "package": "com.hammerline.auctions",
       "adaptiveIcon": {
         "backgroundColor": "#f5efe3",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -29,7 +29,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 6
+      "versionCode": 7
     },
     "web": {
       "output": "single",
@@ -67,9 +67,9 @@
         }
       },
       "eas": {
-        "projectId": "218db496-de64-4c1c-b655-361c3fc67c14"
+        "projectId": "067f059d-233f-45c4-b310-908e017a35c9"
       }
     },
-    "owner": "hammerlinebid"
+    "owner": "halduntolan"
   }
 }

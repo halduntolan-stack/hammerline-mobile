@@ -79,7 +79,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
           <Image
             source={{ uri: imageUrl }}
             style={StyleSheet.absoluteFill}
-            contentFit="cover"
+            contentFit="contain"
             transition={250}
             cachePolicy="memory-disk"
           />
@@ -129,10 +129,10 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             HAMMERLINE
           </AppText>
           <AppText variant="display" color={Colors.cream}>
-            Sanatın ve koleksiyonun buluştuğu yer
+            Where art and collecting meet
           </AppText>
           <AppText variant="small" color={Colors.creamMuted}>
-            Canlı açık artırmalar, sunucu tarafında doğrulanan teklifler.
+            Live auctions with server-verified bidding.
           </AppText>
         </View>
       </View>

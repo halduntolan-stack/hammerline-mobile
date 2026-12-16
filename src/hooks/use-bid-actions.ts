@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { errorMessage, placeAutobid, placeBid, toggleFollow } from '@/lib/api';
 import { getNextBidAmount } from '@/lib/lot';
 import { useLive } from '@/lib/live';
+import { useI18n } from '@/lib/i18n';
 import type { Lot } from '@/lib/types';
 
 export type BidFeedback = { tone: 'success' | 'error'; message: string } | null;
@@ -16,6 +17,7 @@ export type BidFeedback = { tone: 'success' | 'error'; message: string } | null;
  * İstek başarısız olursa önceki lot nesnesi geri yüklenir ve lot tazelenir.
  */
 export function useBidActions(lot: Lot | null) {
+  const { t } = useI18n();
   const { mergeLot, refreshLot } = useLive();
   const [pending, setPending] = useState<'bid' | 'autobid' | 'follow' | null>(null);
   const [feedback, setFeedback] = useState<BidFeedback>(null);
@@ -39,7 +41,7 @@ export function useBidActions(lot: Lot | null) {
           amount: estimated,
           at: Date.now(),
           isMine: true,
-          bidderName: 'Siz',
+          bidderName: 'You',
         },
         ...(lot.bids ?? []),
       ],
@@ -51,11 +53,11 @@ export function useBidActions(lot: Lot | null) {
     try {
       const fresh = await placeBid(lot.id);
       mergeLot(fresh);
-      setFeedback({ tone: 'success', message: 'Teklifiniz kaydedildi. Artık en yüksek teklif sizde.' });
+      setFeedback({ tone: 'success', message: 'Your bid has been placed. You are now the highest bidder.' });
       return fresh;
     } catch (error) {
       mergeLot(snapshot);
-      setFeedback({ tone: 'error', message: errorMessage(error) });
+      setFeedback({ tone: 'error', message: errorMessage(error, (key) => t(key as never)) });
       void refreshLot(lot.id);
       return null;
     } finally {
@@ -73,7 +75,7 @@ export function useBidActions(lot: Lot | null) {
         inFlight.current = false;
         setFeedback({
           tone: 'error',
-          message: `Otomatik teklif üst limiti en az ${minimum.toLocaleString('tr-TR')} ₺ olmalıdır.`,
+          message: `Your auto-bid limit must be at least ${minimum.toLocaleString('en-US')}.`,
         });
         return null;
       }
@@ -85,11 +87,11 @@ export function useBidActions(lot: Lot | null) {
         mergeLot(fresh);
         setFeedback({
           tone: 'success',
-          message: 'Otomatik teklifiniz aktif. Sizi geçen tekliflerde limitinize kadar otomatik artırılır.',
+          message: 'Your auto-bid is active. We will bid up to your limit when someone outbids you.',
         });
         return fresh;
       } catch (error) {
-        setFeedback({ tone: 'error', message: errorMessage(error) });
+        setFeedback({ tone: 'error', message: errorMessage(error, (key) => t(key as never)) });
         return null;
       } finally {
         inFlight.current = false;
@@ -111,12 +113,12 @@ export function useBidActions(lot: Lot | null) {
       mergeLot({ ...lot, following });
       setFeedback({
         tone: 'success',
-        message: following ? 'Bu lot takip listenize eklendi.' : 'Lot takipten çıkarıldı.',
+        message: following ? 'This lot has been added to your watchlist.' : 'This lot has been removed from your watchlist.',
       });
       return following;
     } catch (error) {
       mergeLot({ ...lot, following: previous });
-      setFeedback({ tone: 'error', message: errorMessage(error) });
+      setFeedback({ tone: 'error', message: errorMessage(error, (key) => t(key as never)) });
       return null;
     } finally {
       inFlight.current = false;

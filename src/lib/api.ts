@@ -1,5 +1,6 @@
 import { API_URL } from './config';
 import type {
+  AfterHammerLot,
   Auction,
   TranslationBundle,
   AuctionResult,
@@ -64,9 +65,25 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 }
 
 /** Herhangi bir hatayı kullanıcıya gösterilecek Türkçe metne çevirir. */
-export function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
-  if (error instanceof Error && error.message) return error.message;
+export function errorMessage(error: unknown, translate?: (key: string) => string): string {
+  const raw = error instanceof ApiError ? error.message : error instanceof Error ? error.message : '';
+  const m = String(raw || '');
+  const code = error instanceof ApiError && error.data && typeof error.data === 'object'
+    ? String((error.data as Record<string, unknown>).code || '')
+    : '';
+  if (code === 'PASSWORD_CHANGE_REQUIRED' || /geçici şifre|temporary password|change.*password/i.test(m)) {
+    return translate ? translate('error.passwordChangeRequired') : 'For your security, change your temporary password before bidding.';
+  }
+  if (code === 'KYC' || /KYC|kimlik doğrulama|doğrulan/i.test(m)) {
+    return translate ? translate('error.kycRequired') : 'Complete your identity verification before bidding.';
+  }
+  if (/kapan|kapal|açık değil|sona er/i.test(m)) return 'Bidding is closed for this lot.';
+  if (/en yüksek|already the highest|already highest/i.test(m)) return 'You already have the highest bid.';
+  if (/düşük|artır|yüksel|too low|bid must/i.test(m)) return 'Your bid is too low. Please bid the next amount.';
+  if (/limit/i.test(m)) return 'This bid is above your bidding limit.';
+  if (/giriş|oturum|unauthor|401/i.test(m)) return 'Please sign in again.';
+  if (/zaman|süre|expired/i.test(m)) return 'This lot has expired.';
+  if (m) return m;
   return 'Something went wrong. Please try again.';
 }
 
@@ -224,8 +241,31 @@ export async function fetchLot(id: ID, signal?: AbortSignal): Promise<Lot> {
   const data = await request<{ lot: Lot }>(`/api/lots/${encodeURIComponent(String(id))}`, {
     signal,
   });
-  if (!data?.lot) throw new ApiError('Lot bulunamadı.', 404);
+  if (!data?.lot) throw new ApiError('Lot not found.', 404);
   return data.lot;
+}
+
+export async function fetchAfterHammerLots(signal?: AbortSignal): Promise<AfterHammerLot[]> {
+  const data = await request<{ lots: AfterHammerLot[] }>('/api/global/after-the-hammer', { signal, auth: false });
+  return asArray<AfterHammerLot>(data?.lots);
+}
+
+export async function fetchAfterHammerLot(id: ID, signal?: AbortSignal): Promise<AfterHammerLot> {
+  const data = await request<{ lot: AfterHammerLot }>(`/api/global/after-the-hammer/${encodeURIComponent(String(id))}`, { signal, auth: false });
+  if (!data?.lot) throw new ApiError('Lot not found.', 404);
+  return data.lot;
+}
+
+export async function submitAfterHammerOffer(payload: {
+  lotId: number;
+  amount: number;
+  name: string;
+  email: string;
+  phone?: string;
+  message?: string;
+  consent: boolean;
+}): Promise<void> {
+  await request('/api/global/after-the-hammer/offers', { method: 'POST', auth: false, body: payload });
 }
 
 export async function fetchHero(signal?: AbortSignal): Promise<HeroSlide[]> {
@@ -252,8 +292,17 @@ export type RegisterPayload = {
   password: string;
   phone?: string;
   country?: string;
+  address?: string;
+  nationalId?: string;
+  idType?: string;
+  idNumber?: string;
+  birthYear?: number;
   consent: true;
 };
+
+export async function registerTr(payload: { ad: string; soyad: string; email: string; phone: string; password: string; nationalId: string; birthYear: number; address: string }): Promise<AuthResponse> {
+  return request<AuthResponse>('/api/global/register-tr', { method: 'POST', auth: false, body: payload });
+}
 
 export async function register(payload: RegisterPayload): Promise<AuthResponse> {
   return request<AuthResponse>('/api/global/register', {
@@ -325,4 +374,25 @@ export async function fetchNotifications(): Promise<{ notifications: Notificatio
 
 export async function markNotificationsRead(ids?: number[]): Promise<void> {
   await request('/api/notifications/read', { method: 'POST', body: { ids } });
+}
+
+export async function applyHouse(payload: {
+  companyName: string;
+  contactName: string;
+  email: string;
+  phone?: string;
+  website?: string;
+  country?: string;
+  city?: string;
+  about?: string;
+}): Promise<{ ok: boolean; id: number }> {
+  return request('/api/global/apply', { method: 'POST', body: payload, auth: false });
+}
+
+export async function forgotPassword(email: string): Promise<{ ok: boolean }> {
+  return request('/api/global/forgot-password', { method: 'POST', auth: false, body: { email } });
+}
+
+export async function resetPassword(token: string, newPassword: string): Promise<{ ok: boolean }> {
+  return request('/api/global/reset-password', { method: 'POST', auth: false, body: { token, newPassword } });
 }

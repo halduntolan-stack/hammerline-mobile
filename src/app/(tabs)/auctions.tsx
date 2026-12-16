@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AuctionTile, GlobalBrand, HeaderActions, LanguagePicker, SectionHead } from '@/components/global-ui';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/feedback';
@@ -14,14 +14,11 @@ import { useI18n } from '@/lib/i18n';
 
 export default function AuctionsScreen() {
   const router = useRouter();
-  const { t, translations, settings, localizeAuction } = useI18n();
+  const { t, settings, localizeAuction } = useI18n();
   const { isAuthenticated } = useAuth();
   const [langOpen, setLangOpen] = useState(false);
   const remote = useRemote((signal) => fetchAuctions(signal), []);
-  const translated = new Set(Object.keys(translations?.auctions ?? {}));
-  const auctions = (remote.data ?? [])
-    .filter((a) => translated.size === 0 || translated.has(String(a.id)))
-    .map(localizeAuction);
+  const auctions = (remote.data ?? []).map(localizeAuction);
   const ongoing = auctions.filter((a) => a.status === 'open' || a.status === 'live');
   const past = auctions.filter((a) => {
     if (a.status !== 'past') return false;
@@ -43,6 +40,16 @@ export default function AuctionsScreen() {
       <AppText variant="small" color={Colors.creamMuted} style={{ marginTop: 4, marginBottom: Spacing.lg }}>
         {t('auctions.subtitle')}
       </AppText>
+      <Pressable
+        onPress={() => router.push('/after-the-hammer' as never)}
+        style={{ backgroundColor: Colors.navyDeep, borderRadius: 18, padding: 18, marginBottom: 20 }}
+        accessibilityRole="button"
+        accessibilityLabel={t('ath.explore')}>
+        <AppText variant="tiny" color={Colors.gold} style={{ letterSpacing: 1.2 }}>{t('ath.eyebrow').toUpperCase()}</AppText>
+        <AppText variant="subtitle" color={Colors.paper} style={{ marginTop: 6 }}>{t('ath.homeTitle')}</AppText>
+        <AppText variant="small" color={Colors.paperMuted} style={{ marginTop: 4 }}>{t('ath.homeText')}</AppText>
+        <AppText variant="small" color={Colors.gold} style={{ marginTop: 10 }}>{t('ath.explore')} →</AppText>
+      </Pressable>
       {remote.loading && !auctions.length ? <LoadingState label={t('common.loading')} /> : null}
       {remote.error ? <ErrorState title={t('common.error')} message={t('error.load')} onRetry={remote.reload} /> : null}
       {!remote.loading && !remote.error && auctions.length === 0 ? <EmptyState title={t('auctions.empty')} /> : null}

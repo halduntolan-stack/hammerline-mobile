@@ -35,7 +35,7 @@ export function Badge({
   );
 }
 
-export function LoadingState({ label = 'Yükleniyor…' }: { label?: string }) {
+export function LoadingState({ label = 'Loading…' }: { label?: string }) {
   return (
     <View style={styles.centered}>
       <ActivityIndicator color={Colors.gold} />
@@ -49,7 +49,7 @@ export function LoadingState({ label = 'Yükleniyor…' }: { label?: string }) {
 export function ErrorState({
   message,
   onRetry,
-  title = 'Bir sorun oluştu',
+  title = 'Something went wrong',
 }: {
   message: string;
   onRetry?: () => void;
@@ -64,7 +64,7 @@ export function ErrorState({
         {message}
       </AppText>
       {onRetry ? (
-        <Button label="Tekrar dene" variant="outline" size="sm" onPress={onRetry} style={styles.panelButton} />
+        <Button label="Try again" variant="outline" size="sm" onPress={onRetry} style={styles.panelButton} />
       ) : null}
     </View>
   );
@@ -131,7 +131,7 @@ export function ConnectionBanner({
       {onRetry ? (
         <Pressable onPress={onRetry} hitSlop={10} accessibilityRole="button">
           <AppText variant="tiny" weight="700" color={palette.fg}>
-            YENİLE
+            RETRY
           </AppText>
         </Pressable>
       ) : null}
