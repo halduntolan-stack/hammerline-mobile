@@ -28,7 +28,7 @@ jobs:
         run: npm ci
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.14.3
+          gradle-version: 9.4.1
       - name: Expo prebuild (Android)
         run: npx expo prebuild --platform android --no-install
       - name: Build release AAB
