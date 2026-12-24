@@ -20,6 +20,9 @@ export default function AuctionsScreen() {
   const remote = useRemote((signal) => fetchAuctions(signal), []);
   const auctions = (remote.data ?? []).map(localizeAuction);
   const ongoing = auctions.filter((a) => a.status === 'open' || a.status === 'live');
+  const upcoming = auctions
+    .filter((a) => a.status === 'upcoming')
+    .sort((a, b) => (Number(a.startsAt) || Number.MAX_SAFE_INTEGER) - (Number(b.startsAt) || Number.MAX_SAFE_INTEGER));
   const past = auctions.filter((a) => {
     if (a.status !== 'past') return false;
     const end = Number(a.biddingClosesAt) || 0;
@@ -40,26 +43,31 @@ export default function AuctionsScreen() {
       <AppText variant="small" color={Colors.creamMuted} style={{ marginTop: 4, marginBottom: Spacing.lg }}>
         {t('auctions.subtitle')}
       </AppText>
-      <Pressable
-        onPress={() => router.push('/after-the-hammer' as never)}
-        style={{ backgroundColor: Colors.navyDeep, borderRadius: 18, padding: 18, marginBottom: 20 }}
-        accessibilityRole="button"
-        accessibilityLabel={t('ath.explore')}>
-        <AppText variant="tiny" color={Colors.gold} style={{ letterSpacing: 1.2 }}>{t('ath.eyebrow').toUpperCase()}</AppText>
-        <AppText variant="subtitle" color={Colors.paper} style={{ marginTop: 6 }}>{t('ath.homeTitle')}</AppText>
-        <AppText variant="small" color={Colors.paperMuted} style={{ marginTop: 4 }}>{t('ath.homeText')}</AppText>
-        <AppText variant="small" color={Colors.gold} style={{ marginTop: 10 }}>{t('ath.explore')} →</AppText>
-      </Pressable>
       {remote.loading && !auctions.length ? <LoadingState label={t('common.loading')} /> : null}
       {remote.error ? <ErrorState title={t('common.error')} message={t('error.load')} onRetry={remote.reload} /> : null}
-      {!remote.loading && !remote.error && auctions.length === 0 ? <EmptyState title={t('auctions.empty')} /> : null}
-      <SectionHead title={t('home.ongoingTitle')} eyebrow={t('home.ongoingEyebrow')} />
-      <AppText variant="small" color={Colors.creamMuted} style={{ marginBottom: Spacing.md }}>
-        {t('home.ongoingSubtitle')}
-      </AppText>
-      {ongoing.map((auction) => (
-        <AuctionTile key={auction.id} auction={auction} onPress={() => router.push(`/auction/${auction.id}` as never)} />
-      ))}
+      {!remote.loading && !remote.error && ongoing.length + upcoming.length + past.length === 0 ? <EmptyState title={t('auctions.empty')} /> : null}
+      {ongoing.length > 0 ? (
+        <>
+          <SectionHead title={t('home.ongoingTitle')} eyebrow={t('home.ongoingEyebrow')} />
+          <AppText variant="small" color={Colors.creamMuted} style={{ marginBottom: Spacing.md }}>
+            {t('home.ongoingSubtitle')}
+          </AppText>
+          {ongoing.map((auction) => (
+            <AuctionTile key={auction.id} auction={auction} onPress={() => router.push(`/auction/${auction.id}` as never)} />
+          ))}
+        </>
+      ) : null}
+      {upcoming.length > 0 ? (
+        <>
+          <SectionHead title={t('home.upcomingTitle')} eyebrow={t('home.upcomingEyebrow')} />
+          <AppText variant="small" color={Colors.creamMuted} style={{ marginBottom: Spacing.md }}>
+            {t('home.upcomingSubtitle')}
+          </AppText>
+          {upcoming.map((auction) => (
+            <AuctionTile key={auction.id} auction={auction} onPress={() => router.push(`/auction/${auction.id}` as never)} />
+          ))}
+        </>
+      ) : null}
       {past.length > 0 ? (
         <>
           <SectionHead title={t('home.pastTitle')} eyebrow={t('home.pastEyebrow')} />
@@ -72,6 +80,16 @@ export default function AuctionsScreen() {
           <AppText variant="tiny" color={Colors.creamFaint}>{t('home.pastNote')}</AppText>
         </>
       ) : null}
+      <Pressable
+        onPress={() => router.push('/after-the-hammer' as never)}
+        style={{ backgroundColor: Colors.navyDeep, borderRadius: 18, padding: 18, marginTop: 20, marginBottom: 20 }}
+        accessibilityRole="button"
+        accessibilityLabel={t('ath.explore')}>
+        <AppText variant="tiny" color={Colors.gold} style={{ letterSpacing: 1.2 }}>{t('ath.eyebrow').toUpperCase()}</AppText>
+        <AppText variant="subtitle" color={Colors.paper} style={{ marginTop: 6 }}>{t('ath.homeTitle')}</AppText>
+        <AppText variant="small" color={Colors.paperMuted} style={{ marginTop: 4 }}>{t('ath.homeText')}</AppText>
+        <AppText variant="small" color={Colors.gold} style={{ marginTop: 10 }}>{t('ath.explore')} →</AppText>
+      </Pressable>
       <View style={{ height: Spacing.xxl }} />
       <LanguagePicker visible={langOpen} onClose={() => setLangOpen(false)} />
     </ScrollScreen>

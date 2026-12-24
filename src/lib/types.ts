@@ -140,6 +140,32 @@ export interface HeroSlide {
   [key: string]: unknown;
 }
 
+export interface SliderAd {
+  id: ID;
+  title?: string;
+  sellerName?: string;
+  displaySellerName?: string;
+  bannerImage?: string;
+  link?: string;
+  auctionId?: ID | null;
+  auctionName?: string;
+  auctionStatus?: string;
+  auctionEndsAt?: number | null;
+  status?: string;
+  order?: number;
+  [key: string]: unknown;
+}
+
+export interface UpcomingPreview {
+  slug: string;
+  tag?: string;
+  title: string;
+  desc?: string;
+  dates?: string;
+  img?: string;
+  [key: string]: unknown;
+}
+
 export interface AuctionResult {
   id?: ID;
   lotNo?: number | string;
@@ -255,7 +281,29 @@ export interface PrivateSale {
   sellerName?: string;
   sellerEmail?: string;
   status?: string;
+  acceptsOffers?: boolean;
+  standardTerms?: boolean;
   [key: string]: unknown;
+}
+
+export interface SelectArtistCard {
+  slug: string;
+  name: string;
+  sellerName?: string;
+  coverImage?: string;
+  workCount?: number;
+}
+
+export interface SelectCategory {
+  slug: string;
+  name: string;
+  saleIds?: ID[];
+  artists?: SelectArtistCard[];
+}
+
+export interface SelectArtist extends SelectArtistCard {
+  bio?: string;
+  works?: Array<{ saleId: ID; title: string; year?: number | null; technique?: string; dims?: string; askingPrice?: number; currency?: string; image?: string; images?: string[] }>;
 }
 
 

@@ -11,11 +11,16 @@ import type {
   Lot,
   LotsResponse,
   PrivateSale,
+  SelectArtist,
+  SelectArtistCard,
+  SelectCategory,
   MyProfile,
   NotificationItem,
   GlobalSettings,
   SiteInfo,
   SiteResponse,
+  SliderAd,
+  UpcomingPreview,
   User,
 } from './types';
 
@@ -137,7 +142,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   const abortFromCaller = () => controller.abort();
   signal?.addEventListener('abort', abortFromCaller);
 
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: 'application/json', 'Cache-Control': 'no-cache' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (auth && authToken) headers.Authorization = `Bearer ${authToken}`;
 
@@ -218,7 +223,21 @@ export async function fetchPrivateSale(id: ID, signal?: AbortSignal): Promise<Pr
   return data.sale;
 }
 
-export async function submitPrivateEnquiry(id: ID, payload: { name: string; email: string; phone?: string; message?: string; consent: boolean }): Promise<void> {
+export async function fetchSelectCategories(lang: string, signal?: AbortSignal): Promise<SelectCategory[]> {
+  const data = await request<{ categories: SelectCategory[] }>(`/api/global/select-categories?lang=${encodeURIComponent(lang)}`, { signal, auth: false });
+  return asArray<SelectCategory>(data?.categories);
+}
+
+export async function fetchSelectArtists(signal?: AbortSignal): Promise<SelectArtistCard[]> {
+  const data = await request<{ artists: SelectArtistCard[] }>('/api/global/select-artists', { signal, auth: false });
+  return asArray<SelectArtistCard>(data?.artists);
+}
+
+export async function fetchSelectArtist(slug: string, lang: string, signal?: AbortSignal): Promise<SelectArtist> {
+  return request<SelectArtist>(`/api/global/select-artists/${encodeURIComponent(slug)}?lang=${encodeURIComponent(lang)}`, { signal, auth: false });
+}
+
+export async function submitPrivateEnquiry(id: ID, payload: { name: string; email: string; phone?: string; message?: string; consent: boolean; offerAmount?: number }): Promise<void> {
   await request(`/api/global/private-sales/${encodeURIComponent(String(id))}/enquiry`, { method: 'POST', auth: false, body: payload });
 }
 
@@ -271,6 +290,18 @@ export async function submitAfterHammerOffer(payload: {
 export async function fetchHero(signal?: AbortSignal): Promise<HeroSlide[]> {
   const data = await request<unknown>('/api/hero', { signal });
   return pickArray<HeroSlide>(data, ['slides', 'hero', 'heroSlides', 'items']);
+}
+
+/** Site ana sayfasındaki tanıtım slider'ı (aktif slider reklamları). */
+export async function fetchSliderAds(signal?: AbortSignal): Promise<SliderAd[]> {
+  const data = await request<{ ads?: SliderAd[] }>('/api/slider-ads', { signal, auth: false });
+  return asArray<SliderAd>(data?.ads);
+}
+
+/** Site ile aynı yaklaşan önizleme kartları. */
+export async function fetchPreviews(signal?: AbortSignal): Promise<UpcomingPreview[]> {
+  const data = await request<{ previews?: UpcomingPreview[] }>('/api/global/previews', { signal, auth: false });
+  return asArray<UpcomingPreview>(data?.previews);
 }
 
 export async function fetchResults(signal?: AbortSignal): Promise<AuctionResult[]> {

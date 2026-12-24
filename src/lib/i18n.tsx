@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { NativeModules, Platform } from 'react-native';
+import { AppState, NativeModules, Platform } from 'react-native';
 import { fetchFx, fetchSettings, fetchTranslations } from './api';
 import { setDisplayMoney } from './format';
 import type { Auction, GlobalSettings, Lot, TranslationBundle } from './types';
@@ -117,8 +117,8 @@ const en = {
 
   'tabs.select': 'Select',
   'select.eyebrow': 'Hammerline Select',
-  'select.title': 'Buy directly from the auction house.',
-  'select.subtitle': 'A curated selection. Inspect each work, then send a purchase enquiry. No payment is taken on Hammerline.',
+  "select.title": "Artists worth knowing.",
+  "select.subtitle": "Direct from the artists and their representatives. Explore each artist’s works and asking prices. Send us your enquiry and we’ll connect you with the seller.",
   'select.empty': 'New works are being prepared.',
   'select.asking': 'Asking price',
   'select.enquire': 'Enquire to buy',
@@ -127,11 +127,11 @@ const en = {
   'select.name': 'Full name',
   'select.email': 'E-mail',
   'select.phone': 'Phone',
-  'select.message': 'Message',
-  'select.consent': 'I agree to be contacted by the auction house about this work.',
+  "select.message": "Your message",
+  "select.consent": "I agree that Hammerline may contact me about this work and share my enquiry with the seller.",
   'select.send': 'Send enquiry',
-  'select.sent': 'Enquiry sent.',
-  'select.sentText': 'The auction house will contact you to arrange the purchase.',
+  "select.sent": "Enquiry received.",
+  "select.sentText": "Thank you. We will reply by e-mail and connect you with the seller.",
   'select.required': 'Please complete your name, e-mail and consent.',
   'select.error': 'Could not send your enquiry.',  'home.eyebrow': 'New York · London · Paris · Berlin · Madrid',
   'home.title': 'The world discovers',
@@ -146,6 +146,13 @@ const en = {
   'home.pastTitle': 'Recently closed',
   'home.pastSubtitle': 'Ended sales stay here for three days when the auction house enables its archive setting.',
   'home.pastNote': 'The auction house chooses whether a closed sale remains visible.',
+  'home.previewsEyebrow': 'Upcoming previews',
+  'home.previewsTitle': 'Coming to the saleroom.',
+  'home.previewsSubtitle': 'A first look at three proposed sales. Preview only — bidding is not open.',
+  'home.previewsAction': 'View all previews',
+  'home.previewsBadge': 'Preview only · Not open for bidding',
+  'home.previewsView': 'View preview',
+  'home.sliderPreview': 'Upcoming preview',
   'home.liveEyebrow': 'On the block now',
   'home.liveTitle': 'Auctions to follow',
   'home.featured': 'Featured sale',
@@ -304,6 +311,40 @@ const en = {
   'ath.required': 'Name, e-mail and offer amount are required.',
   'ath.failed': 'Could not send your offer. Please try again.',
   'ath.buyerFee': 'Buyers pay no Hammerline fee.',
+  "select.info": "Send us your enquiry and we will connect you with the seller. The seller confirms price, payment and delivery. No payment is taken on Hammerline.",
+  "select.bioMore": "Read more",
+  "select.bioLess": "Show less",
+  "select.condition": "Condition",
+  "select.provenance": "Provenance",
+  "offer.cta": "Make an offer",
+  "offer.field": "Your offer ({currency})",
+  "offer.min": "Offers start at {min}.",
+  "offer.info": "We pass your offer to the artist, who can accept it, decline it or suggest another price. An offer is not binding, and no payment is taken on Hammerline.",
+  "offer.submit": "Send offer",
+  "offer.successTitle": "Offer received.",
+  "offer.success": "Thank you. We will send your offer to the artist and reply by e-mail.",
+  "offer.tooLow": "Please enter at least {min}.",
+  "offer.tooHigh": "To buy at the asking price, please use “Enquire to buy”.",
+  "assure.title": "Before you pay",
+  "assure.intro": "The seller ships the work to you directly.",
+  "assure.shipL": "Shipping",
+  "assure.ship": "You pay for shipping unless the description says it is included. The seller confirms the cost and delivery time in writing.",
+  "assure.taxL": "Import tax",
+  "assure.tax": "Your country may charge import tax or customs fees. You pay these yourself.",
+  "assure.lossL": "Loss or damage",
+  "assure.lossStd": "The seller is responsible for the work until it reaches you. Hammerline does not insure shipments.",
+  "assure.loss": "The seller confirms in writing who covers loss or damage. Hammerline does not insure shipments.",
+  "assure.retL": "Returns",
+  "assure.retStd": "You can return the work within 14 days of receiving it, in its original condition. You pay for return shipping and the seller refunds the price of the work.",
+  "assure.ret": "The seller confirms the return terms in writing before you pay.",
+  "assure.rights": "Your legal consumer rights are not affected.",
+  "assure.certL": "Certificate",
+  "assure.cert": "Ask the seller for a signed certificate of authenticity.",
+  "assure.short": "Shipping is not included unless the description says so. Import tax in your country is not included.",
+  "home.upcomingEyebrow": "Upcoming",
+  "home.upcomingTitle": "Upcoming auctions",
+  "home.upcomingSubtitle": "Browse the catalogue before the auction.",
+  "select.works": "{n} works",
 };
 
 type Key = keyof typeof en;
@@ -424,8 +465,8 @@ const fr: Record<Key, string> = {
 
   'tabs.select': 'Sélection',
   'select.eyebrow': 'Hammerline Select',
-  'select.title': 'Achetez directement auprès de la maison de ventes.',
-  'select.subtitle': 'Une sélection curatée. Examinez chaque œuvre, puis envoyez une demande d’achat. Aucun paiement n’est pris sur Hammerline.',
+  "select.title": "Des artistes à connaître.",
+  "select.subtitle": "Directement auprès des artistes et de leurs représentants. Découvrez les œuvres et les prix demandés de chaque artiste. Envoyez-nous votre demande et nous vous mettrons en relation avec le vendeur.",
   'select.empty': 'De nouvelles œuvres sont en préparation.',
   'select.asking': 'Prix demandé',
   'select.enquire': 'Demander à acheter',
@@ -434,11 +475,11 @@ const fr: Record<Key, string> = {
   'select.name': 'Nom complet',
   'select.email': 'E-mail',
   'select.phone': 'Téléphone',
-  'select.message': 'Message',
-  'select.consent': 'J’accepte d’être contacté par la maison de ventes au sujet de cette œuvre.',
+  "select.message": "Votre message",
+  "select.consent": "J’accepte que Hammerline me contacte au sujet de cette œuvre et transmette ma demande au vendeur.",
   'select.send': 'Envoyer la demande',
-  'select.sent': 'Demande envoyée.',
-  'select.sentText': 'La maison de ventes vous contactera pour organiser l’achat.',
+  "select.sent": "Demande reçue.",
+  "select.sentText": "Merci. Nous vous répondrons par e-mail et vous mettrons en relation avec le vendeur.",
   'select.required': 'Complétez votre nom, e-mail et consentement.',
   'select.error': 'Votre demande n’a pas pu être envoyée.',  'home.eyebrow': 'New York · Londres · Paris · Berlin · Madrid',
   'home.title': 'Le monde découvre',
@@ -603,6 +644,40 @@ const fr: Record<Key, string> = {
   'ath.required': 'Le nom, l’e-mail et le montant sont requis.',
   'ath.failed': 'Impossible d’envoyer votre offre. Veuillez réessayer.',
   'ath.buyerFee': 'Aucun frais Hammerline pour l’acheteur.',
+  "select.info": "Envoyez-nous votre demande et nous vous mettrons en relation avec le vendeur. Le vendeur confirme le prix, le paiement et la livraison. Aucun paiement n’est effectué sur Hammerline.",
+  "select.bioMore": "Lire la suite",
+  "select.bioLess": "Réduire",
+  "select.condition": "État",
+  "select.provenance": "Provenance",
+  "offer.cta": "Faire une offre",
+  "offer.field": "Votre offre ({currency})",
+  "offer.min": "Les offres commencent à {min}.",
+  "offer.info": "Nous transmettons votre offre à l’artiste, qui peut l’accepter, la refuser ou proposer un autre prix. Une offre ne vous engage pas, et aucun paiement n’est effectué sur Hammerline.",
+  "offer.submit": "Envoyer l’offre",
+  "offer.successTitle": "Offre reçue.",
+  "offer.success": "Merci. Nous transmettrons votre offre à l’artiste et vous répondrons par e-mail.",
+  "offer.tooLow": "Veuillez saisir au moins {min}.",
+  "offer.tooHigh": "Pour acheter au prix demandé, utilisez « Se renseigner ».",
+  "assure.title": "Avant de payer",
+  "assure.intro": "Le vendeur vous expédie l’œuvre directement.",
+  "assure.shipL": "Livraison",
+  "assure.ship": "La livraison est à votre charge, sauf si la description indique qu’elle est comprise. Le vendeur confirme le coût et le délai par écrit.",
+  "assure.taxL": "Taxes d’importation",
+  "assure.tax": "Votre pays peut appliquer des taxes d’importation ou des frais de douane. Ils sont à votre charge.",
+  "assure.lossL": "Perte ou dommage",
+  "assure.lossStd": "Le vendeur est responsable de l’œuvre jusqu’à ce qu’elle vous parvienne. Hammerline n’assure pas les envois.",
+  "assure.loss": "Le vendeur confirme par écrit qui prend en charge la perte ou les dommages. Hammerline n’assure pas les envois.",
+  "assure.retL": "Retours",
+  "assure.retStd": "Vous pouvez retourner l’œuvre dans les 14 jours suivant sa réception, dans son état d’origine. Les frais de retour sont à votre charge et le vendeur rembourse le prix de l’œuvre.",
+  "assure.ret": "Le vendeur confirme les conditions de retour par écrit avant votre paiement.",
+  "assure.rights": "Vos droits légaux de consommateur restent inchangés.",
+  "assure.certL": "Certificat",
+  "assure.cert": "Demandez au vendeur un certificat d’authenticité signé.",
+  "assure.short": "La livraison n’est pas comprise, sauf mention contraire dans la description. Les taxes d’importation de votre pays ne sont pas comprises.",
+  "home.upcomingEyebrow": "À venir",
+  "home.upcomingTitle": "Ventes à venir",
+  "home.upcomingSubtitle": "Consultez le catalogue avant la vente.",
+  "select.works": "{n} œuvres",
 };
 
 const de: Record<Key, string> = {
@@ -719,8 +794,8 @@ const de: Record<Key, string> = {
 
   'tabs.select': 'Select',
   'select.eyebrow': 'Hammerline Select',
-  'select.title': 'Direkt beim Auktionshaus kaufen.',
-  'select.subtitle': 'Eine kuratierte Auswahl. Prüfen Sie jedes Werk und senden Sie dann eine Kaufanfrage. Auf Hammerline wird keine Zahlung entgegengenommen.',
+  "select.title": "Künstler, die Sie kennen sollten.",
+  "select.subtitle": "Direkt von den Künstlern und ihren Vertretern. Entdecken Sie die Werke und Preise jedes Künstlers. Senden Sie uns Ihre Anfrage und wir bringen Sie mit dem Verkäufer zusammen.",
   'select.empty': 'Neue Werke werden vorbereitet.',
   'select.asking': 'Preis',
   'select.enquire': 'Kauf anfragen',
@@ -729,11 +804,11 @@ const de: Record<Key, string> = {
   'select.name': 'Vollständiger Name',
   'select.email': 'E-Mail',
   'select.phone': 'Telefon',
-  'select.message': 'Nachricht',
-  'select.consent': 'Ich bin mit der Kontaktaufnahme durch das Auktionshaus zu diesem Werk einverstanden.',
+  "select.message": "Ihre Nachricht",
+  "select.consent": "Ich bin einverstanden, dass Hammerline mich zu diesem Werk kontaktiert und meine Anfrage an den Verkäufer weitergibt.",
   'select.send': 'Anfrage senden',
-  'select.sent': 'Anfrage gesendet.',
-  'select.sentText': 'Das Auktionshaus kontaktiert Sie zur Abwicklung.',
+  "select.sent": "Anfrage erhalten.",
+  "select.sentText": "Vielen Dank. Wir antworten Ihnen per E-Mail und stellen den Kontakt zum Verkäufer her.",
   'select.required': 'Bitte Name, E-Mail und Einwilligung ausfüllen.',
   'select.error': 'Ihre Anfrage konnte nicht gesendet werden.',  'home.eyebrow': 'New York · London · Paris · Berlin · Madrid',
   'home.title': 'Die Welt entdeckt',
@@ -898,6 +973,40 @@ const de: Record<Key, string> = {
   'ath.required': 'Name, E-Mail und Angebotsbetrag sind erforderlich.',
   'ath.failed': 'Angebot konnte nicht gesendet werden. Bitte erneut versuchen.',
   'ath.buyerFee': 'Keine Hammerline-Gebühr für Käufer.',
+  "select.info": "Senden Sie uns Ihre Anfrage, und wir stellen den Kontakt zum Verkäufer her. Der Verkäufer bestätigt Preis, Zahlung und Lieferung. Auf Hammerline wird keine Zahlung entgegengenommen.",
+  "select.bioMore": "Mehr lesen",
+  "select.bioLess": "Weniger anzeigen",
+  "select.condition": "Zustand",
+  "select.provenance": "Provenienz",
+  "offer.cta": "Preis vorschlagen",
+  "offer.field": "Ihr Angebot ({currency})",
+  "offer.min": "Angebote ab {min}.",
+  "offer.info": "Wir leiten Ihr Angebot an die Künstlerin oder den Künstler weiter. Es kann angenommen, abgelehnt oder mit einem anderen Preis beantwortet werden. Ein Angebot ist unverbindlich, und auf Hammerline wird keine Zahlung geleistet.",
+  "offer.submit": "Angebot senden",
+  "offer.successTitle": "Angebot erhalten.",
+  "offer.success": "Vielen Dank. Wir leiten Ihr Angebot weiter und antworten Ihnen per E-Mail.",
+  "offer.tooLow": "Bitte geben Sie mindestens {min} ein.",
+  "offer.tooHigh": "Zum geforderten Preis kaufen Sie bitte über „Kauf anfragen“.",
+  "assure.title": "Bevor Sie bezahlen",
+  "assure.intro": "Der Verkäufer versendet das Werk direkt an Sie.",
+  "assure.shipL": "Versand",
+  "assure.ship": "Die Versandkosten tragen Sie, sofern die Beschreibung nichts anderes angibt. Der Verkäufer bestätigt Kosten und Lieferzeit schriftlich.",
+  "assure.taxL": "Einfuhrabgaben",
+  "assure.tax": "In Ihrem Land können Einfuhrsteuern oder Zollgebühren anfallen. Diese zahlen Sie selbst.",
+  "assure.lossL": "Verlust oder Schaden",
+  "assure.lossStd": "Der Verkäufer ist für das Werk verantwortlich, bis es bei Ihnen eintrifft. Hammerline versichert keine Sendungen.",
+  "assure.loss": "Der Verkäufer bestätigt schriftlich, wer bei Verlust oder Schaden haftet. Hammerline versichert keine Sendungen.",
+  "assure.retL": "Rückgabe",
+  "assure.retStd": "Sie können das Werk innerhalb von 14 Tagen nach Erhalt im Originalzustand zurückgeben. Sie zahlen den Rückversand und der Verkäufer erstattet den Preis des Werks.",
+  "assure.ret": "Der Verkäufer bestätigt die Rückgabebedingungen schriftlich, bevor Sie bezahlen.",
+  "assure.rights": "Ihre gesetzlichen Verbraucherrechte bleiben unberührt.",
+  "assure.certL": "Zertifikat",
+  "assure.cert": "Bitten Sie den Verkäufer um ein signiertes Echtheitszertifikat.",
+  "assure.short": "Der Versand ist nicht enthalten, sofern die Beschreibung nichts anderes angibt. Einfuhrabgaben Ihres Landes sind nicht enthalten.",
+  "home.upcomingEyebrow": "Demnächst",
+  "home.upcomingTitle": "Kommende Auktionen",
+  "home.upcomingSubtitle": "Sehen Sie sich den Katalog vor der Auktion an.",
+  "select.works": "{n} Werke",
 };
 
 const es: Record<Key, string> = {
@@ -1014,8 +1123,8 @@ const es: Record<Key, string> = {
 
   'tabs.select': 'Selección',
   'select.eyebrow': 'Hammerline Select',
-  'select.title': 'Compra directamente a la casa de subastas.',
-  'select.subtitle': 'Una selección curada. Examina cada obra y envía una consulta de compra. No se acepta ningún pago en Hammerline.',
+  "select.title": "Artistas que merece la pena conocer.",
+  "select.subtitle": "Directamente de los artistas y sus representantes. Descubra las obras y los precios de cada artista. Envíenos su consulta y le pondremos en contacto con el vendedor.",
   'select.empty': 'Se están preparando nuevas obras.',
   'select.asking': 'Precio solicitado',
   'select.enquire': 'Consultar compra',
@@ -1024,11 +1133,11 @@ const es: Record<Key, string> = {
   'select.name': 'Nombre completo',
   'select.email': 'Correo',
   'select.phone': 'Teléfono',
-  'select.message': 'Mensaje',
-  'select.consent': 'Acepto que la casa de subastas me contacte sobre esta obra.',
+  "select.message": "Tu mensaje",
+  "select.consent": "Acepto que Hammerline me contacte sobre esta obra y comparta mi consulta con el vendedor.",
   'select.send': 'Enviar consulta',
-  'select.sent': 'Consulta enviada.',
-  'select.sentText': 'La casa de subastas te contactará para organizar la compra.',
+  "select.sent": "Consulta recibida.",
+  "select.sentText": "Gracias. Te responderemos por correo y te pondremos en contacto con el vendedor.",
   'select.required': 'Completa tu nombre, correo y consentimiento.',
   'select.error': 'No se pudo enviar tu consulta.',  'home.eyebrow': 'Nueva York · Londres · París · Berlín · Madrid',
   'home.title': 'El mundo descubre',
@@ -1193,6 +1302,40 @@ const es: Record<Key, string> = {
   'ath.required': 'Nombre, correo y importe son obligatorios.',
   'ath.failed': 'No se pudo enviar la oferta. Inténtelo de nuevo.',
   'ath.buyerFee': 'Los compradores no pagan comisión a Hammerline.',
+  "select.info": "Envíanos tu consulta y te pondremos en contacto con el vendedor. El vendedor confirma el precio, el pago y la entrega. No se realiza ningún pago en Hammerline.",
+  "select.bioMore": "Leer más",
+  "select.bioLess": "Mostrar menos",
+  "select.condition": "Estado",
+  "select.provenance": "Procedencia",
+  "offer.cta": "Hacer una oferta",
+  "offer.field": "Tu oferta ({currency})",
+  "offer.min": "Ofertas a partir de {min}.",
+  "offer.info": "Enviamos tu oferta al artista, que puede aceptarla, rechazarla o proponer otro precio. Una oferta no es vinculante y no se realiza ningún pago en Hammerline.",
+  "offer.submit": "Enviar oferta",
+  "offer.successTitle": "Oferta recibida.",
+  "offer.success": "Gracias. Enviaremos tu oferta al artista y te responderemos por correo electrónico.",
+  "offer.tooLow": "Introduce al menos {min}.",
+  "offer.tooHigh": "Para comprar al precio solicitado, usa «Consultar compra».",
+  "assure.title": "Antes de pagar",
+  "assure.intro": "El vendedor te envía la obra directamente.",
+  "assure.shipL": "Envío",
+  "assure.ship": "Pagas el envío, salvo que la descripción indique que está incluido. El vendedor confirma por escrito el coste y el plazo de entrega.",
+  "assure.taxL": "Impuestos de importación",
+  "assure.tax": "Tu país puede cobrar impuestos de importación o gastos de aduana. Los pagas tú.",
+  "assure.lossL": "Pérdida o daños",
+  "assure.lossStd": "El vendedor es responsable de la obra hasta que la recibes. Hammerline no asegura los envíos.",
+  "assure.loss": "El vendedor confirma por escrito quién cubre la pérdida o los daños. Hammerline no asegura los envíos.",
+  "assure.retL": "Devoluciones",
+  "assure.retStd": "Puedes devolver la obra en los 14 días siguientes a su recepción, en su estado original. Pagas el envío de vuelta y el vendedor reembolsa el precio de la obra.",
+  "assure.ret": "El vendedor confirma por escrito las condiciones de devolución antes de que pagues.",
+  "assure.rights": "Tus derechos legales como consumidor no se ven afectados.",
+  "assure.certL": "Certificado",
+  "assure.cert": "Pide al vendedor un certificado de autenticidad firmado.",
+  "assure.short": "El envío no está incluido, salvo que la descripción lo indique. Los impuestos de importación de tu país no están incluidos.",
+  "home.upcomingEyebrow": "Próximamente",
+  "home.upcomingTitle": "Próximas subastas",
+  "home.upcomingSubtitle": "Consulte el catálogo antes de la subasta.",
+  "select.works": "{n} obras",
 };
 
 const dictionaries: Record<Locale, Record<Key, string>> = { en, fr, de, es };
@@ -1239,9 +1382,18 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<GlobalSettings | null>(null);
 
   useEffect(() => {
-    fetchTranslations().then(setTranslations).catch(() => {});
-    fetchSettings().then(setSettings).catch(() => {});
-    fetchFx().then((fx) => { if (fx?.rates?.USD) setDisplayMoney('USD', fx.rates.USD); }).catch(() => {});
+    const load = () => {
+      fetchTranslations().then(setTranslations).catch(() => {});
+      fetchSettings().then(setSettings).catch(() => {});
+      fetchFx().then((fx) => { if (fx?.rates?.USD) setDisplayMoney('USD', fx.rates.USD); }).catch(() => {});
+    };
+    load();
+    // New auctions bring new translations: load them again when the app is reopened.
+    let last = Date.now();
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next === 'active' && Date.now() - last > 60_000) { last = Date.now(); load(); }
+    });
+    return () => sub.remove();
   }, []);
 
   useEffect(() => {
@@ -1312,4 +1464,3 @@ export function useI18n() {
   if (!ctx) throw new Error('useI18n must be used inside I18nProvider');
   return ctx;
 }
-

@@ -3,18 +3,19 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { AuctionTile, GlobalBrand, HeaderActions, LanguagePicker, LotTile, SectionHead, StatusPill } from '@/components/global-ui';
+import { AuctionTile, GlobalBrand, HeaderActions, LanguagePicker, LotTile, SectionHead } from '@/components/global-ui';
+import { HomeAdSlider } from '@/components/home-ad-slider';
+import { UpcomingPreviews } from '@/components/upcoming-previews';
 import { Button } from '@/components/ui/button';
 import { ConnectionBanner, LoadingState } from '@/components/ui/feedback';
 import { ScrollScreen } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
 import { Colors, Radius, Shadow, Spacing } from '@/constants/theme';
 import { useRemote } from '@/hooks/use-remote';
-import { fetchAfterHammerLots, fetchAuctions, fetchLots } from '@/lib/api';
+import { fetchAfterHammerLots, fetchAuctions, fetchLots, fetchPreviews } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { resolveMediaUrl } from '@/lib/config';
-import { formatCountdown, formatLotMoney } from '@/lib/format';
-import { useCountdown } from '@/hooks/use-countdown';
+import { formatLotMoney } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { mergeLotsWithLive, useLive } from '@/lib/live';
 import type { Auction, Lot } from '@/lib/types';
@@ -28,17 +29,17 @@ export default function HomeScreen() {
   const lotsRemote = useRemote((signal) => fetchLots(signal), []);
   const auctionsRemote = useRemote((signal) => fetchAuctions(signal), []);
   const athRemote = useRemote((signal) => fetchAfterHammerLots(signal), []);
+  const previewsRemote = useRemote((signal) => fetchPreviews(signal), []);
 
   const allLots = mergeLotsWithLive(lotsRemote.data?.lots ?? [], liveLots);
   const lots = allLots.map(localizeLot);
   const auctions = (auctionsRemote.data ?? []).map(localizeAuction);
   const ongoing = auctions.filter((a) => a.status === 'open' || a.status === 'live');
-  const feature = ongoing[0] ?? null;
+  const upcoming = auctions
+    .filter((a) => a.status === 'upcoming')
+    .sort((a, b) => (Number(a.startsAt) || Number.MAX_SAFE_INTEGER) - (Number(b.startsAt) || Number.MAX_SAFE_INTEGER));
   const athLots = (athRemote.data ?? []).slice(0, 3);
-  const featureLots = feature ? lots.filter((l) => String(l.auctionId) === String(feature.id)) : lots;
-  const heroLot = featureLots.find((l) => l.images?.length) ?? lots.find((l) => l.images?.length);
-  const heroImage = resolveMediaUrl(heroLot?.images?.[0]);
-  const countdown = useCountdown(feature?.biddingClosesAt ?? null);
+  const previews = previewsRemote.data ?? [];
   const past = auctions.filter((auction) => {
     if (auction.status !== 'past') return false;
     const end = Number(auction.biddingClosesAt) || Math.max(0, ...lots.filter((l) => String(l.auctionId) === String(auction.id) && l.endsAt).map((l) => Number(l.endsAt)));
@@ -48,7 +49,7 @@ export default function HomeScreen() {
   });
 
   return (
-    <ScrollScreen bottomPadding={110} refreshing={lotsRemote.refreshing} onRefresh={() => { lotsRemote.refresh(); auctionsRemote.refresh(); }}>
+    <ScrollScreen bottomPadding={110} refreshing={lotsRemote.refreshing} onRefresh={() => { lotsRemote.refresh(); auctionsRemote.refresh(); previewsRemote.refresh(); athRemote.refresh(); }}>
       <View style={styles.header}>
         <GlobalBrand />
         <HeaderActions onLanguage={() => setLangOpen(true)} onAccount={() => router.push(isAuthenticated ? '/profile' : '/login')} />
@@ -73,26 +74,62 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {heroImage ? (
-        <Pressable onPress={() => feature ? router.push(`/auction/${feature.id}` as never) : router.push('/auctions' as never)} style={styles.heroImageWrap}>
-          <Image source={{ uri: heroImage }} style={styles.heroImage} contentFit="contain" transition={250} />
-          <View style={styles.heroOverlay}>
-            <AppText variant="tiny" color={Colors.gold} style={styles.eyebrow}>
-              {t('home.liveEyebrow').toUpperCase()}
+      <HomeAdSlider auctions={auctions} previews={previews} />
+
+      {lotsRemote.loading && !lots.length ? <LoadingState label={t('common.loading')} /> : null}
+
+      {ongoing.length > 0 ? (
+        <>
+      <SectionHead title={t('home.ongoingTitle')} eyebrow={t('home.ongoingEyebrow')} action={t('home.viewAll')} onAction={() => router.push('/auctions' as never)} />
+      <AppText variant="small" color={Colors.creamMuted} style={{ marginBottom: Spacing.md }}>
+        {t('home.ongoingSubtitle')}
+      </AppText>
+        </>
+      ) : null}
+      {ongoing.slice(0, 4).map((auction) => {
+        const boardLots = lots.filter((lot) => String(lot.auctionId) === String(auction.id)).slice(0, 10);
+        return (
+          <View key={auction.id} style={{ marginBottom: Spacing.xl }}>
+            <AuctionTile auction={auction} onPress={() => router.push(`/auction/${auction.id}` as never)} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingRight: Spacing.lg, gap: Spacing.md }}>
+              {boardLots.map((lot) => (
+                <LotTile key={lot.id} lot={lot} countdownAt={lot.endsAt || Number(auction.biddingClosesAt) || null} onPress={() => router.push(`/lot/${lot.id}` as never)} />
+              ))}
+            </ScrollView>
+            <AppText variant="tiny" color={Colors.creamFaint} style={{ marginTop: Spacing.sm }}>
+              {boardLots.length} {t('common.lots')}
             </AppText>
-            <AppText variant="title" color={Colors.paper} numberOfLines={2}>
-              {feature?.name ?? t('home.liveTitle')}
-            </AppText>
-            {feature ? (
-              <View style={styles.heroMeta}>
-                <StatusPill status={feature.status} />
-                <AppText variant="small" color={Colors.paper}>
-                  {formatCountdown(countdown, locale)}
-                </AppText>
-              </View>
-            ) : null}
           </View>
-        </Pressable>
+        );
+      })}
+
+      {upcoming.length > 0 ? (
+        <>
+          <SectionHead title={t('home.upcomingTitle')} eyebrow={t('home.upcomingEyebrow')} />
+          <AppText variant="small" color={Colors.creamMuted} style={{ marginBottom: Spacing.md }}>
+            {t('home.upcomingSubtitle')}
+          </AppText>
+          {upcoming.map((auction) => (
+            <AuctionTile key={auction.id} auction={auction} onPress={() => router.push(`/auction/${auction.id}` as never)} />
+          ))}
+        </>
+      ) : null}
+
+      <UpcomingPreviews previews={previews} />
+
+      {past.length > 0 ? (
+        <>
+          <SectionHead title={t('home.pastTitle')} eyebrow={t('home.pastEyebrow')} action={t('home.viewAll')} onAction={() => router.push('/auctions' as never)} />
+          <AppText variant="small" color={Colors.creamMuted} style={{ marginBottom: Spacing.md }}>
+            {t('home.pastSubtitle')}
+          </AppText>
+          {past.slice(0, 2).map((auction) => (
+            <AuctionTile key={auction.id} auction={auction} onPress={() => router.push(`/auction/${auction.id}` as never)} />
+          ))}
+          <AppText variant="tiny" color={Colors.creamFaint} style={{ marginBottom: Spacing.lg }}>
+            {t('home.pastNote')}
+          </AppText>
+        </>
       ) : null}
 
       <View style={styles.athBand}>
@@ -120,44 +157,6 @@ export default function HomeScreen() {
           </ScrollView>
         ) : null}
       </View>
-
-      {lotsRemote.loading && !lots.length ? <LoadingState label={t('common.loading')} /> : null}
-
-      <SectionHead title={t('home.ongoingTitle')} eyebrow={t('home.ongoingEyebrow')} action={t('home.viewAll')} onAction={() => router.push('/auctions' as never)} />
-      <AppText variant="small" color={Colors.creamMuted} style={{ marginBottom: Spacing.md }}>
-        {t('home.ongoingSubtitle')}
-      </AppText>
-      {ongoing.slice(0, 4).map((auction) => {
-        const boardLots = lots.filter((lot) => String(lot.auctionId) === String(auction.id)).slice(0, 10);
-        return (
-          <View key={auction.id} style={{ marginBottom: Spacing.xl }}>
-            <AuctionTile auction={auction} onPress={() => router.push(`/auction/${auction.id}` as never)} />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingRight: Spacing.lg, gap: Spacing.md }}>
-              {boardLots.map((lot) => (
-                <LotTile key={lot.id} lot={lot} countdownAt={lot.endsAt || Number(auction.biddingClosesAt) || null} onPress={() => router.push(`/lot/${lot.id}` as never)} />
-              ))}
-            </ScrollView>
-            <AppText variant="tiny" color={Colors.creamFaint} style={{ marginTop: Spacing.sm }}>
-              {boardLots.length} {t('common.lots')}
-            </AppText>
-          </View>
-        );
-      })}
-
-      {past.length > 0 ? (
-        <>
-          <SectionHead title={t('home.pastTitle')} eyebrow={t('home.pastEyebrow')} action={t('home.viewAll')} onAction={() => router.push('/auctions' as never)} />
-          <AppText variant="small" color={Colors.creamMuted} style={{ marginBottom: Spacing.md }}>
-            {t('home.pastSubtitle')}
-          </AppText>
-          {past.slice(0, 2).map((auction) => (
-            <AuctionTile key={auction.id} auction={auction} onPress={() => router.push(`/auction/${auction.id}` as never)} />
-          ))}
-          <AppText variant="tiny" color={Colors.creamFaint} style={{ marginBottom: Spacing.lg }}>
-            {t('home.pastNote')}
-          </AppText>
-        </>
-      ) : null}
 
       <SectionHead title={t('home.howTitle')} />
       {[
@@ -213,10 +212,6 @@ const styles = StyleSheet.create({
   eyebrow: { letterSpacing: 1.6, fontSize: 9 },
   heroTitle: { fontSize: 46, lineHeight: 48, letterSpacing: -0.8, marginTop: Spacing.sm },
   heroActions: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.lg, flexWrap: 'wrap' },
-  heroImageWrap: { borderRadius: Radius.lg, overflow: 'hidden', backgroundColor: Colors.navySoft, marginTop: Spacing.sm, ...Shadow.card },
-  heroImage: { width: '100%', aspectRatio: 4 / 3 },
-  heroOverlay: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: Spacing.lg, backgroundColor: 'rgba(7,19,31,0.72)', gap: 4 },
-  heroMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Spacing.sm },
   step: { flexDirection: 'row', gap: Spacing.md, paddingVertical: Spacing.md, borderTopWidth: 1, borderTopColor: 'rgba(23,19,15,0.1)' },
   cta: { marginTop: Spacing.xl, padding: Spacing.lg, borderRadius: Radius.lg, backgroundColor: Colors.navySoft, borderWidth: 1, borderColor: Colors.navyLine },
   athBand: { backgroundColor: Colors.navyDeep, borderRadius: Radius.xl, padding: Spacing.xl, marginTop: Spacing.xl, marginBottom: Spacing.lg },

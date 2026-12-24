@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GlobalFooter } from '@/components/global-footer';
+import { UpdateGate } from '@/components/update-gate';
 
 import { Colors } from '@/constants/theme';
 import { AuthProvider } from '@/lib/auth';
@@ -49,6 +50,7 @@ export default function RootLayout() {
         <I18nProvider>
           <AuthProvider>
             <LiveProvider>
+              <UpdateGate />
               <StatusBar style="dark" />
             <View style={{ flex: 1 }}>
             <Stack
@@ -62,6 +64,8 @@ export default function RootLayout() {
               <Stack.Screen name="after-the-hammer/index" />
               <Stack.Screen name="after-the-hammer/[id]" />
               <Stack.Screen name="auction/[id]" />
+              <Stack.Screen name="select/[id]" />
+              <Stack.Screen name="select/artist/[slug]" />
               <Stack.Screen name="notifications" />
               <Stack.Screen name="login" options={{ animation: 'slide_from_bottom', presentation: 'modal' }} />
               <Stack.Screen name="register" options={{ animation: 'slide_from_bottom', presentation: 'modal' }} />

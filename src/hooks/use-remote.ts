@@ -1,6 +1,11 @@
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react';
+import { AppState } from 'react-native';
 
 import { errorMessage } from '@/lib/api';
+
+/** Data older than this is fetched again when its screen is shown or the app is reopened. */
+const STALE_MS = 15_000;
 
 type RemoteState<T> = {
   data: T | null;
@@ -33,6 +38,8 @@ export function useRemote<T>(
   const requestId = useRef(0);
   const controllerRef = useRef<AbortController | null>(null);
   const mounted = useRef(true);
+  const loadedAt = useRef(0);
+  const inFlight = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
@@ -47,6 +54,7 @@ export function useRemote<T>(
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
+    inFlight.current = true;
 
     setState((previous) => ({
       ...previous,
@@ -58,6 +66,7 @@ export function useRemote<T>(
     try {
       const data = await fetcherRef.current(controller.signal);
       if (!mounted.current || id !== requestId.current) return;
+      loadedAt.current = Date.now();
       setState({ data, loading: false, refreshing: false, error: null });
     } catch (error) {
       if (!mounted.current || id !== requestId.current) return;
@@ -66,8 +75,11 @@ export function useRemote<T>(
         ...previous,
         loading: false,
         refreshing: false,
-        error: errorMessage(error),
+        // A failed background update keeps the data on screen.
+        error: mode === 'silent' && previous.data ? null : errorMessage(error),
       }));
+    } finally {
+      if (id === requestId.current) inFlight.current = false;
     }
   }, []);
 
@@ -77,6 +89,22 @@ export function useRemote<T>(
     // Deps ekran tarafında belirlenir (arama/filtre gibi parametreler).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
+
+  /** Bring the screen up to date without a spinner. */
+  const revive = useCallback(() => {
+    if (!auto || inFlight.current || Date.now() - loadedAt.current < STALE_MS) return;
+    void load(loadedAt.current ? 'silent' : 'initial');
+  }, [auto, load]);
+
+  useFocusEffect(
+    useCallback(() => {
+      revive();
+      const sub = AppState.addEventListener('change', (next) => {
+        if (next === 'active') revive();
+      });
+      return () => sub.remove();
+    }, [revive]),
+  );
 
   const reload = useCallback(() => {
     void load('initial');
