@@ -321,22 +321,13 @@ export type RegisterPayload = {
   name: string;
   email: string;
   password: string;
-  phone?: string;
-  country?: string;
-  address?: string;
-  nationalId?: string;
-  idType?: string;
-  idNumber?: string;
-  birthYear?: number;
+  country: string;
+  ageConfirmed: true;
   consent: true;
 };
 
-export async function registerTr(payload: { ad: string; soyad: string; email: string; phone: string; password: string; nationalId: string; birthYear: number; address: string }): Promise<AuthResponse> {
-  return request<AuthResponse>('/api/global/register-tr', { method: 'POST', auth: false, body: payload });
-}
-
 export async function register(payload: RegisterPayload): Promise<AuthResponse> {
-  return request<AuthResponse>('/api/global/register', {
+  return request<AuthResponse>('/api/global/register-quick', {
     method: 'POST',
     auth: false,
     body: payload,

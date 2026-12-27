@@ -61,3 +61,24 @@ export async function clearStoredToken(): Promise<void> {
     console.warn('[auth] Token silinemedi', error);
   }
 }
+
+/** The member's own maximum bid on a lot, kept on this phone only (the server does not send it back). */
+const maximumKey = (userId: string | number, lotId: string | number) => `hammerline.maximum.${userId}.${lotId}`.replace(/[^\w.-]/g, '_');
+
+export async function getSavedMaximum(userId: string | number, lotId: string | number): Promise<{ max: number; bidCount: number } | null> {
+  try {
+    const raw = isWeb() ? localStorage.getItem(maximumKey(userId, lotId)) : await (await getSecureStore()).getItemAsync(maximumKey(userId, lotId));
+    const value = JSON.parse(raw || 'null');
+    return value && Number(value.max) > 0 ? { max: Number(value.max), bidCount: Number(value.bidCount) || 0 } : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveMaximum(userId: string | number, lotId: string | number, value: { max: number; bidCount: number }): Promise<void> {
+  try {
+    const raw = JSON.stringify(value);
+    if (isWeb()) localStorage.setItem(maximumKey(userId, lotId), raw);
+    else await (await getSecureStore()).setItemAsync(maximumKey(userId, lotId), raw);
+  } catch { /* the bid itself is safe on the server */ }
+}

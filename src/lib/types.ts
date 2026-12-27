@@ -12,9 +12,14 @@ export interface LotFeeBreakdown {
   total?: number;
   commissionRatePct?: number;
   vatRatePct?: number;
+  /** false: the house has not entered VAT, nothing is added. */
+  vatSet?: boolean;
+  vatPremiumPct?: number;
+  vatHammerPct?: number;
 }
 
 export interface BidEntry {
+  userId?: ID | null;
   id?: ID;
   amount?: number;
   price?: number;

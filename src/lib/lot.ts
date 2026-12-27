@@ -38,7 +38,7 @@ export function getNextBidAmount(lot: Lot): number {
   const noBids = !lot.bidCount || lot.bidCount <= 0;
   if (noBids) {
     // Henüz teklif yoksa açılış fiyatı geçerlidir (sunucu teklifi bunun üzerinden kurar).
-    return start > 0 ? start : current;
+    return current > 0 ? current : start;
   }
   return current + getBidIncrement(lot);
 }

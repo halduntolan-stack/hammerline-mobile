@@ -138,7 +138,7 @@ export function LotTile({ lot, onPress, width = 172, hideStatus = false, countdo
         <View style={styles.lotMeta}>
           <View>
             <AppText variant="tiny" color={Colors.creamFaint}>
-              {closed && lot.status === 'sold' ? t('common.soldFor') : t('common.currentBid')}
+              {closed && lot.status === 'sold' ? t('common.soldFor') : t(lot.bidCount ? 'common.currentBid' : 'common.startingBid')}
             </AppText>
             <AppText variant="small" weight="700" color={Colors.cream}>
               {formatLotMoney(closed && lot.status === 'sold' ? lot.hammer ?? price : price, locale, lot.currency)}

@@ -67,6 +67,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(nextToken);
     setUser(nextUser);
     setSessionExpired(false);
+    // The sign-in answer has no phone number; the full profile fills the forms.
+    void fetchMe().then((me) => { if (mounted.current) setUser((current) => (current && current.id === me.id ? me : current)); }).catch(() => undefined);
     void registerForPushNotifications(nextToken);
   }, []);
 

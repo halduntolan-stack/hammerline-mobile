@@ -50,7 +50,7 @@ export default function AfterHammerDetailScreen() {
     setAmount((prev) => prev || String(Math.round(Number(lot.askingPrice || 0))));
   }, [lot]);
   useEffect(() => {
-    if (user) { setName((p) => p || user.name || ''); setEmail((p) => p || user.email || ''); }
+    if (user) { setName((p) => p || user.name || ''); setEmail((p) => p || user.email || ''); setPhone((p) => p || String(user.phone || '').trim()); }
   }, [user]);
 
   if (remote.loading && !lot) return <ScrollScreen><LoadingState label={t('common.loading')} /></ScrollScreen>;

@@ -1,105 +1,101 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { errorMessage, placeAutobid, placeBid, toggleFollow } from '@/lib/api';
+import { ApiError, errorMessage, fetchLot, placeAutobid, placeBid, toggleFollow } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { getNextBidAmount } from '@/lib/lot';
 import { useLive } from '@/lib/live';
 import { useI18n } from '@/lib/i18n';
-import type { Lot } from '@/lib/types';
+import { getSavedMaximum, saveMaximum } from '@/lib/storage';
+import type { ID, Lot } from '@/lib/types';
 
 export type BidFeedback = { tone: 'success' | 'error'; message: string } | null;
 
+/** What the member has seen and confirmed: the bid placed now (null when already leading) and the maximum. */
+export type BidPlan = { now: number | null; max: number };
+
+const isLeader = (lot: Lot | null | undefined, userId: ID | undefined) =>
+  !!lot && userId != null && lot.currentBidderId != null && String(lot.currentBidderId) === String(userId);
+
 /**
- * Teklif / otomatik teklif / takip işlemleri.
- *
- * İYİMSER GÜNCELLEME: Teklif isteği gönderilmeden önce tahmini tutar ve teklif
- * sayısı canlı önbelleğe yazılır; böylece buton ve fiyat anında tepki verir.
- * Sunucu `{ lot }` döndüğünde gerçek değerler önbelleğe yazılır (düzeltme).
- * İstek başarısız olursa önceki lot nesnesi geri yüklenir ve lot tazelenir.
+ * Bidding, same rules as the site. The server alone decides the amount of every bid.
+ *  - amount equal to the next bid: a normal bid;
+ *  - a higher amount, or a member who already leads: the server's maximum bid, raised one increment at a time.
+ * Nothing is shown as placed before the server has answered.
  */
 export function useBidActions(lot: Lot | null) {
   const { t } = useI18n();
+  const { user } = useAuth();
   const { mergeLot, refreshLot } = useLive();
-  const [pending, setPending] = useState<'bid' | 'autobid' | 'follow' | null>(null);
+  const [pending, setPending] = useState<'bid' | 'follow' | null>(null);
   const [feedback, setFeedback] = useState<BidFeedback>(null);
-  // Çift dokunuşta iki teklif isteği gitmesini engelleyen senkron kilit.
+  const [saved, setSaved] = useState<{ max: number; bidCount: number } | null>(null);
+  // A second tap must not send a second bid.
   const inFlight = useRef(false);
+  const userId = user?.id;
+  const lotId = lot?.id;
+  const leading = isLeader(lot, userId);
 
-  const submitBid = useCallback(async (): Promise<Lot | null> => {
+  useEffect(() => {
+    let alive = true;
+    setSaved(null);
+    if (userId == null || lotId == null) return;
+    void getSavedMaximum(userId, lotId).then((value) => { if (alive) setSaved(value); });
+    return () => { alive = false; };
+  }, [userId, lotId]);
+
+  const explain = useCallback((error: unknown) => {
+    const code = error instanceof ApiError && error.data && typeof error.data === 'object' ? String((error.data as Record<string, unknown>).code || '') : '';
+    if (code === 'NOT_LIVE' || code === 'CLOSED') return t('lot.closedError');
+    if (code === 'BAD_MAX') return t('lot.tooLow');
+    if (code === 'ALREADY_HIGH') return t('lot.alreadyHighest');
+    if (code === 'EMAIL_NOT_VERIFIED') return t('lot.verifyEmail');
+    if (code === 'BLACKLISTED') return t('lot.restricted');
+    if (error instanceof ApiError && error.isNetworkError) return t('lot.connectionLost');
+    return errorMessage(error, (key) => t(key as never));
+  }, [t]);
+
+  const submitBid = useCallback(async (plan: BidPlan): Promise<Lot | null> => {
     if (!lot || inFlight.current) return null;
     inFlight.current = true;
-    const snapshot = lot;
-    const estimated = getNextBidAmount(lot);
-    const isFirstBid = !lot.bidCount || lot.bidCount <= 0;
-
-    // İyimser tahmin: sunucu sıradaki peyi kendisi hesaplar, bu yalnızca UI içindir.
-    mergeLot({
-      ...lot,
-      currentBid: estimated,
-      bidCount: (lot.bidCount ?? 0) + 1,
-      bids: [
-        {
-          amount: estimated,
-          at: Date.now(),
-          isMine: true,
-          bidderName: 'You',
-        },
-        ...(lot.bids ?? []),
-      ],
-      status: isFirstBid ? 'open' : lot.status,
-    });
-
     setPending('bid');
     setFeedback(null);
-    try {
-      const fresh = await placeBid(lot.id);
+    const normal = plan.now != null && plan.max === plan.now;
+    const done = async (fresh: Lot) => {
       mergeLot(fresh);
-      setFeedback({ tone: 'success', message: 'Your bid has been placed. You are now the highest bidder.' });
+      if (!normal) {
+        const value = { max: plan.max, bidCount: Number(fresh.bidCount || 0) };
+        setSaved(value);
+        if (userId != null) await saveMaximum(userId, lot.id, value);
+      }
+      if (isLeader(fresh, userId)) setFeedback({ tone: 'success', message: t(normal ? 'lot.bidSuccess' : 'lot.autoBidSuccess') });
+      else setFeedback({ tone: 'error', message: t('lot.outbid') });
       return fresh;
+    };
+    let before: Lot | null = null;
+    try {
+      // The price may have moved while the confirmation was open: never bid above what was confirmed.
+      before = await fetchLot(lot.id);
+      if (getNextBidAmount(before) > plan.max || (normal && isLeader(before, userId))) {
+        mergeLot(before);
+        setFeedback({ tone: 'error', message: t(isLeader(before, userId) ? 'lot.alreadyHighest' : 'lot.priceMoved') });
+        return null;
+      }
+      return await done(normal ? await placeBid(lot.id) : await placeAutobid(lot.id, plan.max));
     } catch (error) {
-      mergeLot(snapshot);
-      setFeedback({ tone: 'error', message: errorMessage(error, (key) => t(key as never)) });
-      void refreshLot(lot.id);
+      // The answer was lost, not necessarily the bid: look before asking the member to try again.
+      const uncertain = error instanceof ApiError && error.isNetworkError && before;
+      const fresh = await fetchLot(lot.id).catch(() => null);
+      if (fresh) {
+        mergeLot(fresh);
+        if (uncertain && isLeader(fresh, userId) && !isLeader(before, userId)) return await done(fresh);
+      }
+      setFeedback({ tone: 'error', message: explain(error) });
       return null;
     } finally {
       inFlight.current = false;
       setPending(null);
     }
-  }, [lot, mergeLot, refreshLot]);
-
-  const submitAutobid = useCallback(
-    async (max: number): Promise<Lot | null> => {
-      if (!lot || inFlight.current) return null;
-      inFlight.current = true;
-      const minimum = getNextBidAmount(lot);
-      if (!Number.isFinite(max) || max < minimum) {
-        inFlight.current = false;
-        setFeedback({
-          tone: 'error',
-          message: `Your auto-bid limit must be at least ${minimum.toLocaleString('en-US')}.`,
-        });
-        return null;
-      }
-
-      setPending('autobid');
-      setFeedback(null);
-      try {
-        const fresh = await placeAutobid(lot.id, Math.round(max));
-        mergeLot(fresh);
-        setFeedback({
-          tone: 'success',
-          message: 'Your auto-bid is active. We will bid up to your limit when someone outbids you.',
-        });
-        return fresh;
-      } catch (error) {
-        setFeedback({ tone: 'error', message: errorMessage(error, (key) => t(key as never)) });
-        return null;
-      } finally {
-        inFlight.current = false;
-        setPending(null);
-      }
-    },
-    [lot, mergeLot],
-  );
+  }, [lot, userId, mergeLot, explain, t]);
 
   const follow = useCallback(async (): Promise<boolean | null> => {
     if (!lot || inFlight.current) return null;
@@ -128,5 +124,8 @@ export function useBidActions(lot: Lot | null) {
 
   const clearFeedback = useCallback(() => setFeedback(null), []);
 
-  return { submitBid, submitAutobid, follow, pending, feedback, clearFeedback };
+  // The member's own maximum, as set in this app. Hidden once the price has passed it or the lot has been reset.
+  const maximum = saved && lot && saved.max >= Number(lot.currentBid || 0) && Number(lot.bidCount || 0) >= saved.bidCount && saved.bidCount > 0 ? saved.max : null;
+
+  return { submitBid, leading, maximum, follow, pending, feedback, clearFeedback };
 }

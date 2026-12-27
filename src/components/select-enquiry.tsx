@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Colors, Spacing } from '@/constants/theme';
+import { useMemberFill } from '@/hooks/use-member-fill';
 import { ApiError, submitPrivateEnquiry } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
@@ -17,6 +18,7 @@ import { TextField } from './ui/text-field';
 export function SelectEnquiry({ sale, mode, onClose }: { sale: PrivateSale; mode: 'enquiry' | 'offer'; onClose: () => void }) {
   const { t, locale } = useI18n();
   const [form, setForm] = useState({ name: '', email: '', phone: '', message: '' });
+  useMemberFill(setForm, (m) => ({ name: m.name, email: m.email, phone: m.phone }));
   const [offer, setOffer] = useState('');
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);

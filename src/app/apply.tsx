@@ -6,6 +6,7 @@ import { GlobalBrand } from '@/components/global-ui';
 import { Button } from '@/components/ui/button';
 import { AppText } from '@/components/ui/text';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useMemberFill } from '@/hooks/use-member-fill';
 import { applyHouse } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 
@@ -13,6 +14,7 @@ export default function ApplyScreen() {
   const router = useRouter();
   const { t } = useI18n();
   const [form, setForm] = useState({ companyName: '', contactName: '', email: '', phone: '', website: '', country: '', city: '', about: '' });
+  useMemberFill(setForm, (m) => ({ contactName: m.name, email: m.email, phone: m.phone, country: m.country }));
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
