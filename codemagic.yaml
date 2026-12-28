@@ -72,3 +72,38 @@ workflows:
           echo "$APP_STORE_CONNECT_KEY_P8" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8
           xcrun altool --upload-app -f build/export/*.ipa -t ios \
             --apiKey "$APP_STORE_CONNECT_KEY_ID" --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID" --verbose
+
+  ios-deneme:
+    name: Hammerline iOS Simulator Test
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      node: 22.13.0
+      xcode: 26.2
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Patch ExpoModulesJSI for Xcode 26.2
+        script: python3 .github/scripts/patch-expo-jsi.py
+      - name: Expo prebuild (iOS)
+        script: npx expo prebuild --platform ios --no-install
+      - name: Pod install
+        script: cd ios && pod install
+      - name: Build for simulator
+        script: |
+          set -eo pipefail
+          WS=$(ls -d ios/*.xcworkspace | head -1)
+          xcodebuild -workspace "$WS" -scheme "$(basename "$WS" .xcworkspace)" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -derivedDataPath build/sim CODE_SIGN_IDENTITY=- build | tail -5
+      - name: Open the app and look at the registration screen
+        script: |
+          set -e
+          curl -Ls "https://get.maestro.mobile.dev" | bash >/dev/null
+          export PATH="$PATH:$HOME/.maestro/bin" MAESTRO_CLI_NO_ANALYTICS=1
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for k,v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for d in v if d['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null
+          xcrun simctl install "$ID" build/sim/Build/Products/Release-iphonesimulator/*.app
+          mkdir -p shots && cd shots
+          maestro --device "$ID" test ../.deneme/ekranlar.yaml && T=0 || T=1; find ~/.maestro/tests . -maxdepth 4 -name "*.png" -exec cp -n {} . \; 2>/dev/null || true; ls; [ $T = 0 ] || { xcrun simctl io "$ID" screenshot hata.png; maestro --device "$ID" hierarchy 2>/dev/null | grep -oE '"(text|accessibilityText|value)" : "[^"]+"' | sort | uniq -c | head -60; exit 1; }
+    artifacts:
+      - shots/*.png
