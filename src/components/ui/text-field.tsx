@@ -75,7 +75,7 @@ export function TextField({ label, error, hint, secure = false, containerStyle, 
 }
 
 const styles = StyleSheet.create({
-  wrapper: { gap: 6 },
+  wrapper: { gap: 6, marginBottom: Spacing.md },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
