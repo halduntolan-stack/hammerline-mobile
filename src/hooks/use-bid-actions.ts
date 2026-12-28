@@ -109,7 +109,7 @@ export function useBidActions(lot: Lot | null) {
       mergeLot({ ...lot, following });
       setFeedback({
         tone: 'success',
-        message: following ? 'This lot has been added to your watchlist.' : 'This lot has been removed from your watchlist.',
+        message: t(following ? 'lot.followed' : 'lot.unfollowed'),
       });
       return following;
     } catch (error) {
@@ -120,7 +120,7 @@ export function useBidActions(lot: Lot | null) {
       inFlight.current = false;
       setPending(null);
     }
-  }, [lot, mergeLot]);
+  }, [lot, mergeLot, t]);
 
   const clearFeedback = useCallback(() => setFeedback(null), []);
 

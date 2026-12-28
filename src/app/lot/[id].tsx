@@ -13,7 +13,7 @@ import { useCountdown } from '@/hooks/use-countdown';
 import { useBidActions, type BidPlan } from '@/hooks/use-bid-actions';
 import { useRemote } from '@/hooks/use-remote';
 import { buyerFees, vatLabel, vatNote } from '@/lib/fees';
-import { fetchLot, fetchLots } from '@/lib/api';
+import { fetchAuctions, fetchLot, fetchLots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { resolveMediaUrl } from '@/lib/config';
 import { formatCountdown, formatDate, formatLotMoney, initials } from '@/lib/format';
@@ -49,6 +49,18 @@ export default function LotDetailScreen() {
   const bids = useMemo(() => sortBids(lot?.bids ?? []), [lot?.bids]);
   const open = lot ? isBiddingOpen(lot) : false;
   const hosted = lot?.hosting === 'platform';
+  const upcoming = lot?.status === 'upcoming';
+  const auctionId = lot?.auctionId;
+  const [opensAt, setOpensAt] = useState<string | number | null>(null);
+  useEffect(() => {
+    if (!upcoming || auctionId == null) { setOpensAt(null); return; }
+    const controller = new AbortController();
+    fetchAuctions(controller.signal)
+      .then((list) => { if (!controller.signal.aborted) setOpensAt(list.find((a) => String(a.id) === String(auctionId))?.startsAt ?? null); })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [upcoming, auctionId]);
+  const opensLater = opensAt != null && new Date(opensAt).getTime() > Date.now();
   const bidActions = useBidActions(lot);
   const nextBid = lot ? getNextBidAmount(lot) : 0;
   const bidAmount = typed ?? String(nextBid || '');
@@ -175,15 +187,15 @@ export default function LotDetailScreen() {
               <AppText variant="small" weight="700" color={Colors.gold}>{money(nextBid)}</AppText>
             </View>
             <AppText variant="tiny" weight="700" color={Colors.cream} style={{ marginTop: Spacing.md, marginBottom: 6 }}>{t(bidActions.leading ? 'lot.increaseBid' : 'lot.placeBid').toUpperCase()}</AppText>
-            <View style={styles.bidStepper}>
-              <Pressable style={styles.stepBtn} onPress={() => choose(String(Math.max(nextBid, (amount || nextBid) - step)))}><AppText variant="subtitle" color={Colors.cream}>−</AppText></Pressable>
-              <TextInput value={bidAmount} onChangeText={(v) => choose(v.replace(/[^0-9]/g, ''))} keyboardType="number-pad" style={styles.bidInput} />
-              <Pressable style={styles.stepBtn} onPress={() => choose(String((amount || nextBid) + step))}><AppText variant="subtitle" color={Colors.cream}>+</AppText></Pressable>
+            <View style={[styles.bidStepper, !open && { opacity: 0.45 }]}>
+              <Pressable disabled={!open} style={styles.stepBtn} onPress={() => choose(String(Math.max(nextBid, (amount || nextBid) - step)))}><AppText variant="subtitle" color={Colors.cream}>−</AppText></Pressable>
+              <TextInput editable={open} accessibilityState={{ disabled: !open }} value={open ? bidAmount : String(nextBid || '')} onChangeText={(v) => choose(v.replace(/[^0-9]/g, ''))} keyboardType="number-pad" style={styles.bidInput} />
+              <Pressable disabled={!open} style={styles.stepBtn} onPress={() => choose(String((amount || nextBid) + step))}><AppText variant="subtitle" color={Colors.cream}>+</AppText></Pressable>
             </View>
             <View style={{ flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.md }}>
-              <Button label={t('common.cancel')} variant="outline" onPress={() => choose(String(nextBid))} style={{ flex: 1 }} />
+              {open ? <Button label={t('common.cancel')} variant="outline" onPress={() => choose(String(nextBid))} style={{ flex: 1 }} /> : null}
               <Button
-                label={!isAuthenticated ? t('common.signInToBid') : open ? t('common.continue') : t('common.closed')}
+                label={open ? t(isAuthenticated ? 'common.continue' : 'common.signInToBid') : upcoming ? (opensLater ? t('lot.biddingOpens', { date: formatDate(opensAt, true, locale) }) : t('lot.biddingNotOpen')) : t('common.closed')}
                 onPress={review}
                 loading={bidActions.pending === 'bid'}
                 disabled={!open || bidActions.pending === 'bid'}
@@ -253,7 +265,7 @@ export default function LotDetailScreen() {
       {tab === 'description' ? (
         <View style={{ gap: Spacing.md }}>
           <AppText variant="body" color={Colors.creamMuted}>
-            {lot.desc || t('common.demo')}
+            {lot.desc || '—'}
           </AppText>
           <View style={styles.specs}>
             {[

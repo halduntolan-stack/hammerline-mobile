@@ -14,11 +14,11 @@ import { AppText } from './ui/text';
  * Kartlar site ile aynı içeriktedir; ayrıntılı önizleme sayfaları web'dedir.
  */
 export function UpcomingPreviews({ previews }: { previews: UpcomingPreview[] }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   if (!previews.length) return null;
 
   const openAll = () => {
-    void Linking.openURL(`${API_URL}/en/previews`);
+    void Linking.openURL(`${API_URL}/${locale}/previews`);
   };
 
   return (
@@ -40,7 +40,7 @@ export function UpcomingPreviews({ previews }: { previews: UpcomingPreview[] }) 
               key={item.slug}
               accessibilityRole="button"
               accessibilityLabel={`${item.title} — ${t('home.previewsBadge')}`}
-              onPress={() => void Linking.openURL(`${API_URL}/en/previews/${item.slug}`)}
+              onPress={() => void Linking.openURL(`${API_URL}/${locale}/previews/${item.slug}`)}
               style={({ pressed }) => [styles.card, pressed && { opacity: 0.94 }]}>
               <View style={styles.imageWrap}>
                 {image ? (

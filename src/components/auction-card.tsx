@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { categoryName } from '@/lib/category';
 import { useI18n } from '@/lib/i18n';
 import { resolveMediaUrl } from '@/lib/config';
 import { formatDate } from '@/lib/format';
@@ -46,7 +47,7 @@ export function AuctionCard({
   const meta = auctionStatusMeta(auction.status);
   const cover = resolveMediaUrl(auction.coverImage);
   const compact = variant === 'compact';
-  const categoryLabel = auction.category === 'resim-heykel' ? t('category.resim-heykel') : auction.category;
+  const categoryLabel = categoryName(auction.category, t);
   const dateText = (auction.dateLabel ?? '').trim() || (auction.startsAt ? formatDate(auction.startsAt, false) : '');
   const locationText = (auction.location ?? '').trim();
 
@@ -64,7 +65,7 @@ export function AuctionCard({
           style={StyleSheet.absoluteFill}
         />
         <AppText variant="display" color="rgba(201,162,39,0.18)" style={styles.watermark}>
-          {(auction.category ?? auction.name ?? 'M').slice(0, 1).toLocaleUpperCase('tr-TR')}
+          {(categoryLabel || auction.name || 'H').slice(0, 1).toUpperCase()}
         </AppText>
         {cover ? (
           <Image

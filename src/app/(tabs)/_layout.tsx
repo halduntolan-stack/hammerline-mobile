@@ -52,7 +52,7 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   bar: {
-    backgroundColor: 'rgba(245,239,227,0.98)',
+    backgroundColor: Colors.navy,
     borderTopWidth: 1,
     borderTopColor: 'rgba(201,162,39,0.18)',
     paddingTop: Spacing.sm,

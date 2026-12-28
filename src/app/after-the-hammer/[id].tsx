@@ -10,6 +10,7 @@ import { ScrollScreen } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useRemote } from '@/hooks/use-remote';
+import { categoryName } from '@/lib/category';
 import { fetchAfterHammerLot, submitAfterHammerOffer } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { resolveMediaUrl } from '@/lib/config';
@@ -85,12 +86,12 @@ export default function AfterHammerDetailScreen() {
       </View>
 
       <View style={styles.imageWrap}>
-        {img ? <Image source={{ uri: img }} style={styles.image} contentFit="contain" transition={220} /> : <View style={styles.imageFallback}><AppText variant="small" color={Colors.creamFaint}>No image</AppText></View>}
+        {img ? <Image source={{ uri: img }} style={styles.image} contentFit="contain" transition={220} /> : <View style={styles.imageFallback}><AppText variant="small" color={Colors.creamFaint}>{t('ath.noImage')}</AppText></View>}
       </View>
       <AppText variant="tiny" color={Colors.gold} style={styles.eyebrow}>
-        {(lot.category || 'ART').toUpperCase()} · {lot.houseLabel || 'Verified auction house'}
+        {(categoryName(lot.category, t) || t('ath.art')).toUpperCase()} · {lot.houseLabel || t('ath.house')}
       </AppText>
-      <AppText variant="display" color={Colors.cream} style={{ fontSize: 34, lineHeight: 38, marginTop: 6 }}>{lot.title || 'Untitled'}</AppText>
+      <AppText variant="display" color={Colors.cream} style={{ fontSize: 34, lineHeight: 38, marginTop: 6 }}>{lot.title || t('ath.untitled')}</AppText>
       <AppText variant="small" color={Colors.creamMuted} style={{ marginTop: 6 }}>
         {[lot.artist, lot.year, lot.technique, lot.dimensions].filter(Boolean).join(' · ')}
       </AppText>

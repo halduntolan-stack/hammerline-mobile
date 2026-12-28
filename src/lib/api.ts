@@ -82,14 +82,24 @@ export function errorMessage(error: unknown, translate?: (key: string) => string
   if (code === 'KYC' || /KYC|kimlik doğrulama|doğrulan/i.test(m)) {
     return translate ? translate('error.kycRequired') : 'Complete your identity verification before bidding.';
   }
-  if (/kapan|kapal|açık değil|sona er/i.test(m)) return 'Bidding is closed for this lot.';
-  if (/en yüksek|already the highest|already highest/i.test(m)) return 'You already have the highest bid.';
-  if (/düşük|artır|yüksel|too low|bid must/i.test(m)) return 'Your bid is too low. Please bid the next amount.';
-  if (/limit/i.test(m)) return 'This bid is above your bidding limit.';
-  if (/giriş|oturum|unauthor|401/i.test(m)) return 'Please sign in again.';
-  if (/zaman|süre|expired/i.test(m)) return 'This lot has expired.';
-  if (m) return m;
-  return 'Something went wrong. Please try again.';
+  const say = (key: string, english: string) => (translate ? translate(key) : english);
+  if (error instanceof ApiError && error.isNetworkError) return say('error.network', 'Network error. Check your connection.');
+  if (error instanceof ApiError && error.status === 429) return say('auth.tooMany', 'Too many attempts. Please try again in a few minutes.');
+  if (/kapan|kapal|açık değil|sona er|zaman|süre|expired|closed|not live/i.test(m)) return say('lot.closedError', 'This lot is no longer open for bidding.');
+  if (/en yüksek|already the highest|already highest/i.test(m)) return say('lot.alreadyHighest', 'You already have the highest bid.');
+  if (/düşük|artır|yüksel|too low|bid must/i.test(m)) return say('lot.tooLow', 'The bid amount is below the next required increment.');
+  if (/limit/i.test(m)) return say('lot.aboveLimit', 'This bid is above your bidding limit.');
+  if ((error instanceof ApiError && error.status === 401) || /giriş|oturum|unauthor|session/i.test(m)) return say('error.signInAgain', 'Please sign in again.');
+  return say('error.generic', 'Something went wrong. Please try again.');
+}
+
+/** Text for a failed sign-in, registration or form: no connection and too many attempts are told apart from a refusal. */
+export function authErrorKey<T extends string>(error: unknown, refused: T): T | 'error.network' | 'auth.tooMany' | 'auth.generic' {
+  if (!(error instanceof ApiError)) return 'auth.generic';
+  if (error.isNetworkError) return 'error.network';
+  if (error.status === 429) return 'auth.tooMany';
+  if (error.status >= 500 || error.status === 404) return 'auth.generic';
+  return refused;
 }
 
 type RequestOptions = {

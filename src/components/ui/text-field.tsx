@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
+import { useI18n } from '@/lib/i18n';
 
 import { AppText } from './text';
 
@@ -22,6 +23,7 @@ type Props = TextInputProps & {
 };
 
 export function TextField({ label, error, hint, secure = false, containerStyle, style, ...rest }: Props) {
+  const { t } = useI18n();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(secure);
 
@@ -54,7 +56,7 @@ export function TextField({ label, error, hint, secure = false, containerStyle, 
         {secure ? (
           <Pressable onPress={() => setHidden((value) => !value)} hitSlop={10} accessibilityRole="button">
             <AppText variant="tiny" color={Colors.creamFaint} weight="700">
-              {hidden ? 'SHOW' : 'HIDE'}
+              {t(hidden ? 'common.show' : 'common.hide').toUpperCase()}
             </AppText>
           </Pressable>
         ) : null}
@@ -88,6 +90,7 @@ const styles = StyleSheet.create({
   inputRowFocused: { borderColor: 'rgba(201,162,39,0.55)', backgroundColor: 'rgba(201,162,39,0.05)' },
   inputRowError: { borderColor: 'rgba(224,97,79,0.65)' },
   input: {
+    minWidth: 0,
     flex: 1,
     color: Colors.cream,
     fontSize: Typography.body.fontSize,

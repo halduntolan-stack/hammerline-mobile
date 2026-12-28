@@ -57,8 +57,6 @@ export default function ProfileScreen() {
           <View style={styles.card}>
             {[
               [t('profile.paddle'), String(profileUser?.paddleNo || '—')],
-              [t('profile.kyc'), profileUser?.kycApproved ? t('profile.verified') : t('profile.pending')],
-              [t('profile.limit'), profileUser?.biddingLimit ? formatMoney(Number(profileUser?.biddingLimit), locale) : '—'],
               [t('profile.member'), profileUser?.createdAt ? formatDate(Number(profileUser?.createdAt), false, locale) : '—'],
             ].map(([label, value]) => (
               <View key={label} style={styles.row}>

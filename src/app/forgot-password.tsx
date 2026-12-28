@@ -1,13 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GlobalBrand } from '@/components/global-ui';
 import { Button } from '@/components/ui/button';
 import { AppText } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
-import { forgotPassword } from '@/lib/api';
+import { authErrorKey, forgotPassword } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 
 export default function ForgotPasswordScreen() {
@@ -23,12 +24,13 @@ export default function ForgotPasswordScreen() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError(t('auth.emailError'));
     setBusy(true);
     try { await forgotPassword(email.trim()); setSent(true); }
-    catch (e) { setError((e as Error).message || t('auth.generic')); }
+    catch (e) { setError(t(authErrorKey(e, 'auth.generic'))); }
     finally { setBusy(false); }
   };
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <SafeAreaView edges={['top']} style={styles.flex}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.inner}>
           <GlobalBrand />
@@ -53,12 +55,13 @@ export default function ForgotPasswordScreen() {
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: Colors.navy },
-  content: { flexGrow: 1, padding: Spacing.lg, paddingTop: Spacing.xxl },
+  content: { flexGrow: 1, padding: Spacing.lg, paddingTop: Spacing.lg, paddingBottom: 110 },
   inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
   card: { backgroundColor: Colors.navySoft, borderRadius: 18, borderWidth: 1, borderColor: Colors.navyLine, padding: Spacing.lg },
 });

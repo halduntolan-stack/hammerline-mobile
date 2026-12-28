@@ -1,8 +1,9 @@
 import Constants from 'expo-constants';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Alert, Linking, Platform } from 'react-native';
 
 import { API_URL } from '@/lib/config';
+import { useI18n } from '@/lib/i18n';
 
 type VersionInfo = {
   latestVersion?: string;
@@ -38,6 +39,9 @@ function isNewerVersion(latest: string, current: string): boolean {
  * kurulamaz (OTA yok); mağaza/APK indirme sayfası açılır.
  */
 export function UpdateGate() {
+  const { t } = useI18n();
+  const say = useRef(t);
+  say.current = t;
   const currentVersion = Constants.expoConfig?.version ?? '';
 
   useEffect(() => {
@@ -58,11 +62,11 @@ export function UpdateGate() {
         if (!isNewerVersion(info.latestVersion, currentVersion)) return;
 
         Alert.alert(
-          'Update available',
-          `Hammerline ${info.latestVersion} is now available. Would you like to update?`,
+          say.current('update.title'),
+          say.current('update.text', { version: info.latestVersion }),
           [
-            { text: 'Later', style: 'cancel' },
-            { text: 'Update', onPress: () => void Linking.openURL(info.url as string) },
+            { text: say.current('update.later'), style: 'cancel' },
+            { text: say.current('update.now'), onPress: () => void Linking.openURL(info.url as string) },
           ],
         );
       } catch {

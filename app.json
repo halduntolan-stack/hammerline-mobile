@@ -15,7 +15,7 @@
         "UIUserInterfaceStyle": "Light",
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "29",
+      "buildNumber": "30",
       "entitlements": {
         "aps-environment": "production"
       }
@@ -29,7 +29,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 12
+      "versionCode": 14
     },
     "web": {
       "output": "single",

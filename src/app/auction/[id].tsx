@@ -10,6 +10,7 @@ import { AppText } from '@/components/ui/text';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useCountdown } from '@/hooks/use-countdown';
 import { useRemote } from '@/hooks/use-remote';
+import { categoryName } from '@/lib/category';
 import { fetchAuctions, fetchLots } from '@/lib/api';
 import { resolveMediaUrl } from '@/lib/config';
 import { formatCountdown, formatDate } from '@/lib/format';
@@ -75,15 +76,16 @@ export default function AuctionDetailScreen() {
       <View style={styles.hero}>
         {image ? <Image source={{ uri: image }} style={styles.heroImage} contentFit="contain" transition={200} /> : null}
         <View style={styles.heroOverlay}>
-          <StatusPill status={auction.status} />
-          <AppText variant="display" color={Colors.cream} style={{ fontSize: 32, lineHeight: 35, marginTop: Spacing.sm }}>
+          <View style={styles.heroPill}><StatusPill status={auction.status} /></View>
+          <AppText variant="display" color={Colors.white} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: 24, lineHeight: 29, marginTop: Spacing.sm }}>
             {auction.name}
           </AppText>
         </View>
       </View>
       <View style={styles.meta}>
         {[
-          [t('common.auction'), auction.category ? t(`category.${auction.category}` as never) : '—'],
+          ...(categoryName(auction.category, t) ? [[t('common.category'), categoryName(auction.category, t)]] : []),
+          ...(auction.status === 'upcoming' && auction.startsAt ? [[t('auctions.opens'), formatDate(auction.startsAt, true, locale)]] : []),
           [t('auctions.closes'), auction.biddingClosesAt ? formatDate(auction.biddingClosesAt, true, locale) : '—'],
           [t('common.timeLeft'), countdown.ended ? t('common.ended') : formatCountdown(countdown, locale)],
           [t('common.lots'), String(auction.lotCount ?? lots.length)],
@@ -120,7 +122,8 @@ const styles = StyleSheet.create({
   back: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: Colors.navyLine, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.navySoft },
   hero: { width: '100%', aspectRatio: 4 / 3, borderRadius: Radius.lg, overflow: 'hidden', backgroundColor: Colors.navySoft },
   heroImage: { width: '100%', height: '100%' },
-  heroOverlay: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: Spacing.md, paddingVertical: 10, backgroundColor: 'rgba(7,19,31,0.52)' },
+  heroOverlay: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: Spacing.md, paddingVertical: 10, backgroundColor: 'rgba(7,19,31,0.72)' },
+  heroPill: { alignSelf: 'flex-start', borderRadius: Radius.pill, backgroundColor: Colors.paper },
   meta: { marginTop: Spacing.md, borderTopWidth: 1, borderTopColor: 'rgba(23,19,15,0.1)' },
   metaRow: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.md, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: 'rgba(23,19,15,0.08)' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },

@@ -10,6 +10,7 @@ import { fetchNotifications, markNotificationsRead } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import type { NotificationItem } from '@/lib/types';
+import { BellIcon } from '@/components/ui/icons';
 
 function mobilePath(link?: string): string | null {
   if (!link) return null;
@@ -53,7 +54,7 @@ export default function NotificationsScreen() {
       </View>
       {!user ? (
         <View style={styles.empty}>
-          <AppText variant="display" color={Colors.gold}>◉</AppText>
+          <BellIcon size={32} color={Colors.gold} />
           <AppText variant="subtitle" color={Colors.cream} style={{ marginTop: 14 }}>{t('notifications.title')}</AppText>
           <AppText variant="small" color={Colors.creamMuted} style={{ textAlign: 'center', marginTop: 6 }}>{t('notifications.signIn')}</AppText>
           <Button label={t('common.signIn')} onPress={() => router.push('/login')} style={{ marginTop: 18 }} />
@@ -67,7 +68,7 @@ export default function NotificationsScreen() {
         </View>
       ) : items.length === 0 ? (
         <View style={styles.empty}>
-          <AppText variant="display" color={Colors.creamFaint}>◉</AppText>
+          <BellIcon size={32} color={Colors.creamFaint} />
           <AppText variant="small" color={Colors.creamMuted} style={{ marginTop: 12 }}>{t('notifications.empty')}</AppText>
         </View>
       ) : (

@@ -112,5 +112,5 @@ const styles = StyleSheet.create({
   fullWidth: { alignSelf: 'stretch' },
   content: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   icon: { marginRight: 2 },
-  label: { letterSpacing: 0.4 },
+  label: { letterSpacing: 0.4, textAlign: 'center', flexShrink: 1 },
 });

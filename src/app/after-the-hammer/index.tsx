@@ -10,6 +10,7 @@ import { ScrollScreen } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useRemote } from '@/hooks/use-remote';
+import { categoryName } from '@/lib/category';
 import { fetchAfterHammerLots } from '@/lib/api';
 import { resolveMediaUrl } from '@/lib/config';
 import { formatLotMoney } from '@/lib/format';
@@ -35,7 +36,7 @@ export default function AfterHammerListScreen() {
   const lots = remote.data ?? [];
   const categories = useMemo(() => [...new Set(lots.map((l) => String(l.category || '')).filter(Boolean))], [lots]);
   const filtered = lots.filter((l) => {
-    const hay = `${l.title || ''} ${l.artist || ''} ${l.category || ''}`.toLowerCase();
+    const hay = `${l.title || ''} ${l.artist || ''} ${l.category || ''} ${categoryName(l.category, t)}`.toLowerCase();
     return (!query.trim() || hay.includes(query.trim().toLowerCase())) && (!category || l.category === category);
   });
 
@@ -73,7 +74,7 @@ export default function AfterHammerListScreen() {
           </Pressable>
           {categories.map((c) => (
             <Pressable key={c} onPress={() => setCategory(c)} style={[styles.chip, category === c && styles.chipActive]}>
-              <AppText variant="tiny" color={category === c ? Colors.navyDeep : Colors.creamMuted} weight="700">{c}</AppText>
+              <AppText variant="tiny" color={category === c ? Colors.navyDeep : Colors.creamMuted} weight="700">{categoryName(c, t)}</AppText>
             </Pressable>
           ))}
         </ScrollView>
@@ -89,14 +90,14 @@ export default function AfterHammerListScreen() {
         return (
           <Pressable key={lot.id} onPress={() => go(lot)} style={styles.card}>
             <View style={styles.imageWrap}>
-              {img ? <Image source={{ uri: img }} style={styles.image} contentFit="contain" transition={220} /> : <View style={styles.imageFallback}><AppText variant="tiny" color={Colors.creamFaint}>No image</AppText></View>}
+              {img ? <Image source={{ uri: img }} style={styles.image} contentFit="contain" transition={220} /> : <View style={styles.imageFallback}><AppText variant="tiny" color={Colors.creamFaint}>{t('ath.noImage')}</AppText></View>}
               <View style={styles.allInPill}><AppText variant="tiny" weight="700" color={Colors.navyDeep}>{t('ath.allIn').toUpperCase()}</AppText></View>
             </View>
             <View style={{ padding: Spacing.lg }}>
               <AppText variant="tiny" color={Colors.gold} style={styles.eyebrow}>
-                {(lot.category || 'ART').toUpperCase()} · {lot.houseLabel || 'Verified auction house'}
+                {(categoryName(lot.category, t) || t('ath.art')).toUpperCase()} · {lot.houseLabel || t('ath.house')}
               </AppText>
-              <AppText variant="title" color={Colors.cream} style={{ marginTop: 6 }} numberOfLines={2}>{lot.title || 'Untitled'}</AppText>
+              <AppText variant="title" color={Colors.cream} style={{ marginTop: 6 }} numberOfLines={2}>{lot.title || t('ath.untitled')}</AppText>
               <AppText variant="small" color={Colors.creamMuted} style={{ marginTop: 4 }} numberOfLines={1}>
                 {[lot.artist, lot.year, lot.technique, lot.dimensions].filter(Boolean).join(' · ')}
               </AppText>

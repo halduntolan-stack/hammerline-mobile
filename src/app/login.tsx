@@ -1,13 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GlobalBrand } from '@/components/global-ui';
 import { Button } from '@/components/ui/button';
 import { AppText } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { Colors, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
-import { ApiError } from '@/lib/api';
+import { authErrorKey } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 
@@ -30,15 +31,15 @@ export default function LoginScreen() {
       if (router.canGoBack()) router.back();
       else router.replace('/');
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) setError(t('auth.invalid'));
-      else setError(t('auth.generic'));
+      setError(t(authErrorKey(err, 'auth.invalid')));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <SafeAreaView edges={['top']} style={styles.flex}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.inner}>
           <GlobalBrand />
@@ -77,12 +78,13 @@ export default function LoginScreen() {
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: Colors.navy },
-  content: { flexGrow: 1, justifyContent: 'center', padding: Spacing.lg },
+  content: { flexGrow: 1, justifyContent: 'center', padding: Spacing.lg, paddingTop: Spacing.lg, paddingBottom: 110 },
   inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
   notice: { marginTop: Spacing.md, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.goldDim, borderWidth: 1, borderColor: 'rgba(201,162,39,0.35)' },
 });

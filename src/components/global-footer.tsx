@@ -36,7 +36,7 @@ export function GlobalFooter() {
 }
 
 const styles = StyleSheet.create({
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', backgroundColor: 'rgba(245,239,227,0.98)', borderTopWidth: 1, borderTopColor: 'rgba(201,162,39,0.18)', paddingTop: Spacing.sm, zIndex: 20 },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', backgroundColor: Colors.navy, borderTopWidth: 1, borderTopColor: 'rgba(201,162,39,0.18)', paddingTop: Spacing.sm, zIndex: 20 },
   tab: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: Spacing.xs },
   dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: 'transparent' },
   dotActive: { width: 16, backgroundColor: Colors.gold },

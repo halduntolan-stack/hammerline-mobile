@@ -147,8 +147,8 @@ export default function HomeScreen() {
                 <Pressable key={lot.id} onPress={() => router.push(`/after-the-hammer/${lot.id}` as never)} style={styles.athMini}>
                   {img ? <Image source={{ uri: img }} style={styles.athMiniImage} contentFit="contain" transition={200} /> : <View style={[styles.athMiniImage, { backgroundColor: Colors.navySoft }]} />}
                   <View style={{ padding: Spacing.sm }}>
-                    <AppText variant="tiny" color={Colors.gold} numberOfLines={1}>{lot.houseLabel || 'Verified auction house'}</AppText>
-                    <AppText variant="small" color={Colors.paper} numberOfLines={1} style={{ marginTop: 2 }}>{lot.title || 'Untitled'}</AppText>
+                    <AppText variant="tiny" color={Colors.gold} numberOfLines={1}>{lot.houseLabel || t('ath.house')}</AppText>
+                    <AppText variant="small" color={Colors.paper} numberOfLines={1} style={{ marginTop: 2 }}>{lot.title || t('ath.untitled')}</AppText>
                     <AppText variant="tiny" color={Colors.paperMuted} style={{ marginTop: 4 }}>{formatLotMoney(Number(lot.allInPrice || lot.askingPrice || 0), locale, lot.currency)}</AppText>
                   </View>
                 </Pressable>

@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useI18n } from '@/lib/i18n';
 
 import { Button } from './button';
 import { AppText } from './text';
@@ -35,12 +36,13 @@ export function Badge({
   );
 }
 
-export function LoadingState({ label = 'Loading…' }: { label?: string }) {
+export function LoadingState({ label }: { label?: string }) {
+  const { t } = useI18n();
   return (
     <View style={styles.centered}>
       <ActivityIndicator color={Colors.gold} />
       <AppText variant="small" color={Colors.creamFaint} style={styles.centerText}>
-        {label}
+        {label ?? t('common.loading')}
       </AppText>
     </View>
   );
@@ -49,22 +51,23 @@ export function LoadingState({ label = 'Loading…' }: { label?: string }) {
 export function ErrorState({
   message,
   onRetry,
-  title = 'Something went wrong',
+  title,
 }: {
   message: string;
   onRetry?: () => void;
   title?: string;
 }) {
+  const { t } = useI18n();
   return (
     <View style={styles.panel}>
       <AppText variant="subtitle" color={Colors.cream}>
-        {title}
+        {title ?? t('common.error')}
       </AppText>
       <AppText variant="small" color={Colors.creamMuted} style={styles.centerText}>
         {message}
       </AppText>
       {onRetry ? (
-        <Button label="Try again" variant="outline" size="sm" onPress={onRetry} style={styles.panelButton} />
+        <Button label={t('common.retry')} variant="outline" size="sm" onPress={onRetry} style={styles.panelButton} />
       ) : null}
     </View>
   );
@@ -115,6 +118,7 @@ export function ConnectionBanner({
   onRetry?: () => void;
   tone?: 'danger' | 'muted' | 'gold';
 }) {
+  const { t } = useI18n();
   const palette = TONES[tone];
   return (
     <View style={[styles.banner, { backgroundColor: palette.bg, borderColor: palette.border }]}>
@@ -131,7 +135,7 @@ export function ConnectionBanner({
       {onRetry ? (
         <Pressable onPress={onRetry} hitSlop={10} accessibilityRole="button">
           <AppText variant="tiny" weight="700" color={palette.fg}>
-            RETRY
+            {t('common.retry').toUpperCase()}
           </AppText>
         </Pressable>
       ) : null}

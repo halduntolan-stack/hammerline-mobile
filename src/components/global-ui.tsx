@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { Colors, Radius, Shadow, Spacing, Typography } from '@/constants/theme';
+import { categoryName } from '@/lib/category';
 import { resolveMediaUrl } from '@/lib/config';
 import { fetchNotifications } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -14,6 +15,7 @@ import type { Auction, Lot } from '@/lib/types';
 
 import { AppText } from './ui/text';
 import { Badge } from './ui/feedback';
+import { BellIcon, PersonIcon } from './ui/icons';
 
 export function GlobalBrand({ compact = false }: { compact?: boolean }) {
   return (
@@ -85,14 +87,12 @@ export function HeaderActions({ onLanguage, onAccount }: { onLanguage: () => voi
       </Pressable>
       {user ? (
         <Pressable onPress={() => router.push('/notifications' as never)} style={styles.actionPill} accessibilityLabel={t('notifications.title')}>
-          <AppText variant="tiny" weight="700" color={Colors.cream}>◉</AppText>
+          <BellIcon />
           {unread > 0 ? <View style={styles.bellBadge}><AppText variant="tiny" color={Colors.navy} style={{ fontSize: 8 }}>{unread > 9 ? '9+' : unread}</AppText></View> : null}
         </Pressable>
       ) : null}
       <Pressable onPress={onAccount} style={styles.actionPill} accessibilityLabel={t('common.account')}>
-        <AppText variant="tiny" weight="700" color={Colors.cream}>
-          ◉
-        </AppText>
+        <PersonIcon />
       </Pressable>
     </View>
   );
@@ -165,7 +165,7 @@ export function AuctionTile({ auction, onPress }: { auction: Auction; onPress?: 
   const { locale, t } = useI18n();
   const image = resolveMediaUrl(auction.bannerImage || auction.coverImage);
   const countdown = useCountdown(auction.biddingClosesAt);
-  const categoryLabel = auction.category === 'resim-heykel' ? t('category.resim-heykel') : auction.category;
+  const categoryLabel = categoryName(auction.category, t);
   return (
     <Pressable onPress={onPress ?? (() => router.push(`/auction/${auction.id}` as never))} style={({ pressed }) => [styles.auctionTile, pressed && { opacity: 0.9 }]}>
       <View style={styles.auctionImage}>

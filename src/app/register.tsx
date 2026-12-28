@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GlobalBrand } from '@/components/global-ui';
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,8 @@ import { TextField } from '@/components/ui/text-field';
 import { Colors, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { CountryField } from '@/components/ui/country-field';
+import { authErrorKey } from '@/lib/api';
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -17,7 +20,7 @@ export default function RegisterScreen() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [country, setCountry] = useState('GB');
+  const [country, setCountry] = useState('');
   const [age, setAge] = useState(false);
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,14 +30,14 @@ export default function RegisterScreen() {
     if (!name.trim()) return setError(t('auth.nameError'));
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError(t('auth.emailError'));
     if (password.length < 6) return setError(t('auth.passwordError'));
-    if (country.trim().length !== 2) return setError(t('auth.countryError'));
+    if (!country) return setError(t('auth.selectCountry'));
     if (!age) return setError(t('auth.ageError'));
     if (!consent) return setError(t('auth.consentError'));
     setLoading(true);
     setError(null);
     try {
       // Same rules as the site: no phone, address or identity document is asked for.
-      await register({ name: name.trim(), email: email.trim(), password, country: country.trim().toUpperCase(), ageConfirmed: true, consent: true });
+      await register({ name: name.trim(), email: email.trim(), password, country, ageConfirmed: true, consent: true });
       if (router.canGoBack()) router.back();
       else router.replace('/');
     } catch (err) {
@@ -43,14 +46,15 @@ export default function RegisterScreen() {
       else if (/invalid_email/i.test(message)) setError(t('auth.emailError'));
       else if (/invalid_password/i.test(message)) setError(t('auth.passwordError'));
       else if (/age_confirmation/i.test(message)) setError(t('auth.ageError'));
-      else setError(t('auth.generic'));
+      else setError(t(authErrorKey(err, 'auth.generic')));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <SafeAreaView edges={['top']} style={styles.flex}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.inner}>
           <GlobalBrand />
@@ -62,8 +66,8 @@ export default function RegisterScreen() {
           </AppText>
           <TextField label={t('auth.name')} value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" />
           <TextField label={t('auth.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" textContentType="emailAddress" />
-          <TextField label={t('auth.password')} value={password} onChangeText={setPassword} secure textContentType="newPassword" hint="6+" />
-          <TextField label={t('auth.country')} value={country} onChangeText={(v) => setCountry(v.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2))} autoCapitalize="characters" maxLength={2} hint="GB, FR, US, TR" />
+          <TextField label={t('auth.password')} value={password} onChangeText={setPassword} secure textContentType="newPassword" hint={t('auth.passwordHint')} />
+          <CountryField label={t('auth.country')} value={country} onChange={setCountry} />
           <Pressable onPress={() => setAge((v) => !v)} style={styles.consent} accessibilityRole="checkbox" accessibilityState={{ checked: age }} accessibilityLabel={t('auth.age')}>
             <View style={[styles.check, age && styles.checkOn]}>{age ? <AppText variant="tiny" color={Colors.navyDeep}>✓</AppText> : null}</View>
             <AppText variant="small" color={Colors.creamMuted} style={{ flex: 1 }}>
@@ -100,12 +104,13 @@ export default function RegisterScreen() {
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: Colors.navy },
-  content: { flexGrow: 1, padding: Spacing.lg, paddingTop: Spacing.xxl },
+  content: { flexGrow: 1, padding: Spacing.lg, paddingTop: Spacing.lg, paddingBottom: 110 },
   inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
   consent: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm, marginBottom: Spacing.xs },
   legalLinks: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: Spacing.md },
