@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
@@ -140,28 +139,24 @@ export function HomeAdSlider({ auctions, previews }: { auctions?: Auction[]; pre
               accessibilityLabel={slide.title || 'Hammerline'}
             />
           ) : null}
-          <LinearGradient
-            colors={['rgba(23,19,15,0.02)', 'rgba(23,19,15,0.18)', 'rgba(23,19,15,0.84)']}
-            locations={[0, 0.45, 1]}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={styles.overlay}>
-            {slide.label ? (
-              <AppText variant="tiny" weight="700" color={Colors.goldSoft} style={styles.label}>
-                {slide.label}
-              </AppText>
-            ) : null}
-            {slide.title ? (
-              <AppText variant="title" color={Colors.paper} numberOfLines={2}>
-                {slide.title}
-              </AppText>
-            ) : null}
-            {slide.seller ? (
-              <AppText variant="tiny" color={Colors.paperMuted} numberOfLines={1} style={{ marginTop: 4 }}>
-                {slide.seller}
-              </AppText>
-            ) : null}
-          </View>
+        </View>
+        {/* Preview and auction covers carry their own lettering: the caption stands under the picture, not on it. */}
+        <View style={styles.caption}>
+          {slide.label ? (
+            <AppText variant="tiny" weight="700" color={Colors.goldSoft} style={styles.label}>
+              {slide.label}
+            </AppText>
+          ) : null}
+          {slide.title ? (
+            <AppText variant="title" color={Colors.paper} numberOfLines={2}>
+              {slide.title}
+            </AppText>
+          ) : null}
+          {slide.seller ? (
+            <AppText variant="tiny" color={Colors.paperMuted} numberOfLines={1} style={{ marginTop: 4 }}>
+              {slide.seller}
+            </AppText>
+          ) : null}
         </View>
       </Pressable>
       {slides.length > 1 ? (
@@ -187,7 +182,8 @@ const styles = StyleSheet.create({
   wrap: { marginTop: Spacing.md, marginBottom: Spacing.lg },
   card: { borderRadius: Radius.lg, overflow: 'hidden', backgroundColor: Colors.navyDeep, ...Shadow.card },
   imageWrap: { width: '100%', aspectRatio: 16 / 9, backgroundColor: Colors.navyDeep },
-  overlay: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: Spacing.lg, gap: 2 },
+  // Same height for every slide, so the page below does not move when the slide changes.
+  caption: { minHeight: 104, justifyContent: 'center', paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md, gap: 2 },
   label: { letterSpacing: 1.3, fontSize: 8, marginBottom: 4 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 2, marginTop: Spacing.xs },
   dotTouch: { width: 32, height: 40, alignItems: 'center', justifyContent: 'center' },

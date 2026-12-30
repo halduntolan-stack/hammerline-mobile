@@ -9,7 +9,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/feedback';
 import { ScrollScreen } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { useCountdown } from '@/hooks/use-countdown';
+import { useAuctionClock } from '@/hooks/use-auction-clock';
 import { useBidActions, type BidPlan } from '@/hooks/use-bid-actions';
 import { useRemote } from '@/hooks/use-remote';
 import { buyerFees, vatLabel, vatNote } from '@/lib/fees';
@@ -45,7 +45,6 @@ export default function LotDetailScreen() {
 
   const raw = cached ?? remote.data;
   const lot = raw ? localizeLot(raw) : null;
-  const countdown = useCountdown(lot?.endsAt || lot?.auctionClosesAt);
   const bids = useMemo(() => sortBids(lot?.bids ?? []), [lot?.bids]);
   const open = lot ? isBiddingOpen(lot) : false;
   const hosted = lot?.hosting === 'platform';
@@ -60,6 +59,7 @@ export default function LotDetailScreen() {
       .catch(() => undefined);
     return () => controller.abort();
   }, [upcoming, auctionId]);
+  const clock = useAuctionClock(lot?.status, opensAt, lot?.endsAt || lot?.auctionClosesAt);
   const opensLater = opensAt != null && new Date(opensAt).getTime() > Date.now();
   const bidActions = useBidActions(lot);
   const nextBid = lot ? getNextBidAmount(lot) : 0;
@@ -132,7 +132,7 @@ export default function LotDetailScreen() {
   return (
     <ScrollScreen refreshing={remote.refreshing} onRefresh={remote.refresh}>
       <View style={styles.topBar}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/lots'))} style={styles.back}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/lots'))} style={styles.back} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.back')}>
           <AppText variant="body" color={Colors.cream}>‹</AppText>
         </Pressable>
         <GlobalBrand compact />
@@ -160,8 +160,8 @@ export default function LotDetailScreen() {
       </View>
       {lot.endsAt || lot.auctionClosesAt ? (
         <View style={styles.countdownRow}>
-          <AppText variant="tiny" color={Colors.creamMuted}>{t('common.timeLeft')}</AppText>
-          <AppText variant="small" weight="700" color={Colors.gold}>{formatCountdown(countdown, locale)}</AppText>
+          <AppText variant="tiny" color={Colors.creamMuted}>{t(upcoming && !clock.known ? 'common.opensIn' : clock.labelKey)}</AppText>
+          <AppText variant="small" weight="700" color={Colors.gold}>{clock.known ? formatCountdown(clock.countdown, locale) : '—'}</AppText>
         </View>
       ) : null}
       <AppText variant="display" color={Colors.cream} style={{ fontSize: 34, lineHeight: 38, marginTop: 4 }}>

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Colors, Spacing } from '@/constants/theme';
+import { useI18n } from '@/lib/i18n';
 
 import { AppText } from './ui/text';
 
@@ -48,6 +49,7 @@ export function PageHeader({
   fallbackHref?: string;
 }) {
   const router = useRouter();
+  const { t } = useI18n();
   const canGoBack = router.canGoBack();
 
   return (
@@ -56,7 +58,7 @@ export function PageHeader({
         onPress={() => (canGoBack ? router.back() : router.replace(fallbackHref))}
         hitSlop={12}
         accessibilityRole="button"
-        accessibilityLabel="Geri"
+        accessibilityLabel={t('common.back')}
         style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
         <AppText variant="body" color={Colors.cream} style={styles.backGlyph}>
           ‹

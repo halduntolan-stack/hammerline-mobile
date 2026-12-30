@@ -41,7 +41,7 @@ export default function ApplyScreen() {
     <SafeAreaView edges={['top']} style={styles.screen}>
     <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={styles.top}>
-        <Pressable onPress={() => router.back()} style={styles.back}><AppText variant="body" color={Colors.cream}>‹</AppText></Pressable>
+        <Pressable onPress={() => router.back()} style={styles.back} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.back')}><AppText variant="body" color={Colors.cream}>‹</AppText></Pressable>
         <GlobalBrand compact />
         <View style={{ width: 36 }} />
       </View>

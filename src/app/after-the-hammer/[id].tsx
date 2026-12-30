@@ -78,7 +78,7 @@ export default function AfterHammerDetailScreen() {
   return (
     <ScrollScreen bottomPadding={110} refreshing={remote.refreshing} onRefresh={remote.refresh}>
       <View style={styles.topBar}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/after-the-hammer' as never))} style={styles.back}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/after-the-hammer' as never))} style={styles.back} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.back')}>
           <AppText variant="body" color={Colors.cream}>‹</AppText>
         </Pressable>
         <GlobalBrand compact />

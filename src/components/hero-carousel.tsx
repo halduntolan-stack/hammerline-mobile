@@ -166,7 +166,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               onPress={() => goTo(i)}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={`Slayt ${i + 1}`}>
+              accessibilityLabel={`${i + 1} / ${count}`}>
               <View style={[styles.dot, i === index && styles.dotActive]} />
             </Pressable>
           ))}

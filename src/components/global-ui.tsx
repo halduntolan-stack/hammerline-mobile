@@ -9,7 +9,8 @@ import { resolveMediaUrl } from '@/lib/config';
 import { fetchNotifications } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { formatMoney, formatLotMoney, formatCountdown } from '@/lib/format';
-import { useCountdown } from '@/hooks/use-countdown';
+import { useAuctionClock } from '@/hooks/use-auction-clock';
+import { auctionSummary } from '@/lib/auction-summary';
 import { useI18n, locales, type Locale } from '@/lib/i18n';
 import type { Auction, Lot } from '@/lib/types';
 
@@ -104,12 +105,12 @@ export function StatusPill({ status }: { status?: string }) {
   return <Badge label={t(`status.${status || 'closed'}` as any)} tone={tone} dot={status === 'live' || status === 'open'} />;
 }
 
-export function LotTile({ lot, onPress, width = 172, hideStatus = false, countdownAt }: { lot: Lot; onPress?: () => void; width?: number; hideStatus?: boolean; countdownAt?: number | null }) {
+export function LotTile({ lot, onPress, width = 172, hideStatus = false, countdownAt, startsAt }: { lot: Lot; onPress?: () => void; width?: number; hideStatus?: boolean; countdownAt?: number | null; startsAt?: string | number | null }) {
   const router = useRouter();
   const { locale, t } = useI18n();
   const image = resolveMediaUrl(lot.images?.[0] || lot.img);
   const targetEndsAt = countdownAt ?? lot.endsAt;
-  const countdown = useCountdown(targetEndsAt);
+  const { labelKey, countdown, known } = useAuctionClock(lot.status, startsAt, targetEndsAt);
   const closed = ['closed', 'sold', 'unsold'].includes(String(lot.status));
   const price = Number(lot.bidCount) > 0 ? (lot.currentBid ?? lot.startPrice ?? 0) : (lot.startPrice ?? lot.currentBid ?? 0);
   const artist = typeof lot.artist === 'string' ? lot.artist : lot.artist?.name;
@@ -144,10 +145,10 @@ export function LotTile({ lot, onPress, width = 172, hideStatus = false, countdo
               {formatLotMoney(closed && lot.status === 'sold' ? lot.hammer ?? price : price, locale, lot.currency)}
             </AppText>
           </View>
-          {!closed && targetEndsAt ? (
+          {!closed && known ? (
             <View style={{ alignItems: 'flex-end' }}>
               <AppText variant="tiny" color={Colors.creamFaint}>
-                {t('common.timeLeft')}
+                {t(labelKey)}
               </AppText>
               <AppText variant="small" weight="700" color={countdown.totalMs < 600_000 ? Colors.gold : Colors.creamMuted}>
                 {formatCountdown(countdown, locale)}
@@ -164,7 +165,8 @@ export function AuctionTile({ auction, onPress }: { auction: Auction; onPress?: 
   const router = useRouter();
   const { locale, t } = useI18n();
   const image = resolveMediaUrl(auction.bannerImage || auction.coverImage);
-  const countdown = useCountdown(auction.biddingClosesAt);
+  const { labelKey, countdown, known } = useAuctionClock(auction.status, auction.startsAt, auction.biddingClosesAt);
+  const summary = auctionSummary(auction.description);
   const categoryLabel = categoryName(auction.category, t);
   return (
     <Pressable onPress={onPress ?? (() => router.push(`/auction/${auction.id}` as never))} style={({ pressed }) => [styles.auctionTile, pressed && { opacity: 0.9 }]}>
@@ -181,9 +183,9 @@ export function AuctionTile({ auction, onPress }: { auction: Auction; onPress?: 
         <AppText variant="title" color={Colors.cream} numberOfLines={2}>
           {auction.name}
         </AppText>
-        {auction.description ? (
+        {summary ? (
           <AppText variant="small" color={Colors.creamMuted} numberOfLines={2}>
-            {auction.description}
+            {summary}
           </AppText>
         ) : null}
         {auction.sellerName ? (
@@ -195,9 +197,9 @@ export function AuctionTile({ auction, onPress }: { auction: Auction; onPress?: 
           <AppText variant="small" color={Colors.creamFaint}>
             {auction.lotCount ?? 0} {t('auctions.lots')}
           </AppText>
-          {auction.biddingClosesAt ? (
+          {known ? (
             <AppText variant="small" weight="700" color={Colors.gold}>
-              {formatCountdown(countdown, locale)}
+              {labelKey === 'common.opensIn' ? `${t(labelKey)} ` : ''}{formatCountdown(countdown, locale)}
             </AppText>
           ) : null}
         </View>

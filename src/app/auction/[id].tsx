@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/feedback';
 import { ScrollScreen } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/text';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { useCountdown } from '@/hooks/use-countdown';
+import { useAuctionClock } from '@/hooks/use-auction-clock';
 import { useRemote } from '@/hooks/use-remote';
 import { categoryName } from '@/lib/category';
 import { fetchAuctions, fetchLots } from '@/lib/api';
@@ -36,7 +36,7 @@ export default function AuctionDetailScreen() {
     const found = remote.data?.auctions.find((a) => String(a.id) === String(id));
     return found ? localizeAuction(found) : null;
   }, [remote.data, id, localizeAuction]);
-  const countdown = useCountdown(auction?.biddingClosesAt);
+  const { labelKey, countdown, known } = useAuctionClock(auction?.status, auction?.startsAt, auction?.biddingClosesAt);
   const lots = useMemo(() => {
     const merged = mergeLotsWithLive(remote.data?.lots ?? [], liveLots);
     return merged
@@ -64,7 +64,7 @@ export default function AuctionDetailScreen() {
   return (
     <ScrollScreen refreshing={remote.refreshing} onRefresh={remote.refresh}>
       <View style={styles.topBar}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/auctions'))} style={styles.back}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/auctions'))} style={styles.back} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.back')}>
           <AppText variant="body" color={Colors.cream}>‹</AppText>
         </Pressable>
         <GlobalBrand compact />
@@ -74,8 +74,9 @@ export default function AuctionDetailScreen() {
         <AppText variant="title" color={Colors.gold} style={{ marginBottom: Spacing.sm }}>{auction.sellerName}</AppText>
       ) : null}
       <View style={styles.hero}>
-        {image ? <Image source={{ uri: image }} style={styles.heroImage} contentFit="contain" transition={200} /> : null}
-        <View style={styles.heroOverlay}>
+        {/* Many covers carry the house's own lettering: the title stands under the picture, not on it. */}
+        {image ? <Image source={{ uri: image }} style={styles.heroImage} contentFit="contain" transition={200} accessibilityLabel={auction.name} /> : null}
+        <View style={styles.heroText}>
           <View style={styles.heroPill}><StatusPill status={auction.status} /></View>
           <AppText variant="display" color={Colors.white} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: 24, lineHeight: 29, marginTop: Spacing.sm }}>
             {auction.name}
@@ -87,7 +88,7 @@ export default function AuctionDetailScreen() {
           ...(categoryName(auction.category, t) ? [[t('common.category'), categoryName(auction.category, t)]] : []),
           ...(auction.status === 'upcoming' && auction.startsAt ? [[t('auctions.opens'), formatDate(auction.startsAt, true, locale)]] : []),
           [t('auctions.closes'), auction.biddingClosesAt ? formatDate(auction.biddingClosesAt, true, locale) : '—'],
-          [t('common.timeLeft'), countdown.ended ? t('common.ended') : formatCountdown(countdown, locale)],
+          ...(known ? [[t(labelKey), countdown.ended ? t('common.ended') : formatCountdown(countdown, locale)]] : []),
           [t('common.lots'), String(auction.lotCount ?? lots.length)],
         ].map(([label, value]) => (
           <View key={label} style={styles.metaRow}>
@@ -106,7 +107,7 @@ export default function AuctionDetailScreen() {
       </AppText>
       <View style={styles.grid}>
         {lots.map((lot) => (
-          <LotTile key={lot.id} lot={lot} width={tileWidth} hideStatus countdownAt={lot.endsAt || Number(auction.biddingClosesAt) || null} onPress={() => router.push(`/lot/${lot.id}` as never)} />
+          <LotTile key={lot.id} lot={lot} width={tileWidth} hideStatus startsAt={auction.startsAt} countdownAt={lot.endsAt || Number(auction.biddingClosesAt) || null} onPress={() => router.push(`/lot/${lot.id}` as never)} />
         ))}
       </View>
       <AppText variant="small" color={Colors.creamMuted} style={{ marginTop: Spacing.lg }}>
@@ -120,9 +121,9 @@ export default function AuctionDetailScreen() {
 const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: Spacing.sm, paddingBottom: Spacing.md },
   back: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: Colors.navyLine, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.navySoft },
-  hero: { width: '100%', aspectRatio: 4 / 3, borderRadius: Radius.lg, overflow: 'hidden', backgroundColor: Colors.navySoft },
-  heroImage: { width: '100%', height: '100%' },
-  heroOverlay: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: Spacing.md, paddingVertical: 10, backgroundColor: 'rgba(7,19,31,0.72)' },
+  hero: { width: '100%', borderRadius: Radius.lg, overflow: 'hidden', backgroundColor: Colors.navyDeep },
+  heroImage: { width: '100%', aspectRatio: 16 / 9, backgroundColor: Colors.navySoft },
+  heroText: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.md },
   heroPill: { alignSelf: 'flex-start', borderRadius: Radius.pill, backgroundColor: Colors.paper },
   meta: { marginTop: Spacing.md, borderTopWidth: 1, borderTopColor: 'rgba(23,19,15,0.1)' },
   metaRow: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.md, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: 'rgba(23,19,15,0.08)' },
