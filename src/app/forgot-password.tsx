@@ -13,7 +13,7 @@ import { useI18n } from '@/lib/i18n';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -23,7 +23,7 @@ export default function ForgotPasswordScreen() {
     setError('');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError(t('auth.emailError'));
     setBusy(true);
-    try { await forgotPassword(email.trim()); setSent(true); }
+    try { await forgotPassword(email.trim(), locale); setSent(true); }
     catch (e) { setError(t(authErrorKey(e, 'auth.generic'))); }
     finally { setBusy(false); }
   };

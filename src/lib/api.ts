@@ -334,6 +334,8 @@ export type RegisterPayload = {
   country: string;
   ageConfirmed: true;
   consent: true;
+  /** Language chosen in the app: the confirmation e-mail goes out in it. */
+  lang: string;
 };
 
 export async function register(payload: RegisterPayload): Promise<AuthResponse> {
@@ -421,8 +423,8 @@ export async function applyHouse(payload: {
   return request('/api/global/apply', { method: 'POST', body: payload, auth: false });
 }
 
-export async function forgotPassword(email: string): Promise<{ ok: boolean }> {
-  return request('/api/global/forgot-password', { method: 'POST', auth: false, body: { email } });
+export async function forgotPassword(email: string, lang: string): Promise<{ ok: boolean }> {
+  return request('/api/global/forgot-password', { method: 'POST', auth: false, body: { email, lang } });
 }
 
 export async function resetPassword(token: string, newPassword: string): Promise<{ ok: boolean }> {

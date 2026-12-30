@@ -37,7 +37,7 @@ export default function RegisterScreen() {
     setError(null);
     try {
       // Same rules as the site: no phone, address or identity document is asked for.
-      await register({ name: name.trim(), email: email.trim(), password, country, ageConfirmed: true, consent: true });
+      await register({ name: name.trim(), email: email.trim(), password, country, ageConfirmed: true, consent: true, lang: locale });
       if (router.canGoBack()) router.back();
       else router.replace('/');
     } catch (err) {
