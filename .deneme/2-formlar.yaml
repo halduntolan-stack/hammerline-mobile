@@ -1,0 +1,70 @@
+appId: com.hammerline.app
+---
+# Yalniz bakar: bos ve eksik formlar, kayit tamamlanmaz, uye acilmaz.
+- launchApp:
+    clearState: true
+- extendedWaitUntil: {visible: "Account", timeout: 40000}
+- takeScreenshot: 1-acilis
+- tapOn: "Auctions"
+- extendedWaitUntil: {visible: ".*JEWELLERY.*", timeout: 30000}
+- takeScreenshot: 9-muzayedeler
+- tapOn: ".*2027 Opening Vault.*"
+- extendedWaitUntil: {visible: "Jewellery", timeout: 20000}
+- assertVisible: "Opens in"
+- assertVisible: "Back"
+- takeScreenshot: 10-muzayede
+- scrollUntilVisible: {element: ".*Pendant.*", direction: DOWN, timeout: 60000}
+- tapOn: {text: ".*Pendant.*", index: 0}
+- scrollUntilVisible: {element: "Bidding opens on.*", direction: DOWN, timeout: 60000}
+- takeScreenshot: 11-eser
+- tapOn: "Account"
+- extendedWaitUntil: {visible: "Create account", timeout: 15000}
+- takeScreenshot: 12-hesap-misafir
+- tapOn: "Apply as an auction house"
+- extendedWaitUntil: {visible: ".*COUNTRY.*", timeout: 15000}
+- takeScreenshot: 13-basvuru
+- launchApp
+- extendedWaitUntil: {visible: "Account", timeout: 40000}
+- tapOn: "Account"
+- extendedWaitUntil: {visible: "Welcome back", timeout: 15000}
+- takeScreenshot: 2-giris
+- tapOn: "New here. Create an account"
+- extendedWaitUntil: {visible: "Create your account", timeout: 10000}
+- assertVisible: "Full name"
+- assertVisible: "At least 6 characters."
+- takeScreenshot: 3-kayit
+- scrollUntilVisible: {element: "Already registered. Sign in", direction: DOWN}
+- tapOn: "Create account"
+- assertVisible: "Please enter your full name."
+- takeScreenshot: 4-kayit-bos-uyari
+- scrollUntilVisible: {element: "Create your account", direction: UP}
+- tapOn: {text: "Full name", index: 1}
+- inputText: "Phone Tester"
+- tapOn: {text: "Email", index: 1}
+- inputText: "wrong-address"
+- tapOn: "One account. Every auction house. Four languages."
+- takeScreenshot: 5-kayit-yazildi
+- scrollUntilVisible: {element: "Country: Select country", direction: DOWN}
+- tapOn: "Country: Select country"
+- extendedWaitUntil: {visible: "Argentina", timeout: 10000}
+- takeScreenshot: 5b-ulke
+- tapOn: "Austria"
+- extendedWaitUntil: {visible: "Country: Austria", timeout: 10000}
+- scrollUntilVisible: {element: "Already registered. Sign in", direction: DOWN}
+- tapOn: "Create account"
+- assertVisible: "Enter a valid email address."
+- takeScreenshot: 6-kayit-eposta-uyari
+- tapOn: "Already registered. Sign in"
+- extendedWaitUntil: {visible: "Welcome back", timeout: 10000}
+- takeScreenshot: 7-giris
+- tapOn: {text: "Email", index: 1}
+- inputText: "nobody@example.invalid"
+- tapOn: {text: "Password", index: 1}
+- inputText: "wrong-password"
+- tapOn: "Sign in to bid, follow lots and manage your account."
+- tapOn: "Sign in"
+- extendedWaitUntil: {visible: "Email or password is incorrect.", timeout: 20000}
+- takeScreenshot: 7b-yanlis-sifre
+- tapOn: "Forgot your password."
+- extendedWaitUntil: {visible: "Send reset link", timeout: 10000}
+- takeScreenshot: 8-unuttum

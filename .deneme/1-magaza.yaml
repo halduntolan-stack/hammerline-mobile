@@ -1,0 +1,35 @@
+appId: com.hammerline.app
+---
+# Magaza ekranlari. Yalniz bakar.
+- launchApp:
+    clearState: true
+- extendedWaitUntil: {visible: "Account", timeout: 60000}
+- extendedWaitUntil: {visible: "Johannes Wessmark", timeout: 40000}
+- waitForAnimationToEnd: {timeout: 2500}
+- takeScreenshot: m1-home
+- tapOn: "Auctions"
+- extendedWaitUntil: {visible: ".*Opens in.*", timeout: 30000}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: m2-auctions
+- tapOn: "Select"
+- extendedWaitUntil: {visible: ".*A Veil of Foam.*", timeout: 30000}
+- waitForAnimationToEnd: {timeout: 5000}
+- takeScreenshot: m4-select
+- openLink: "hammerline://lot/156"
+- tapOn: {text: "Open", optional: true}
+- extendedWaitUntil: {visible: "Opens in", timeout: 30000}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: m3-lot-ust
+- swipe: {start: "50%,60%", end: "50%,52%", duration: 1200}
+- waitForAnimationToEnd: {timeout: 2000}
+- takeScreenshot: m3-lot
+- openLink: "hammerline://select/36"
+- tapOn: {text: "Open", optional: true}
+- extendedWaitUntil: {visible: ".*US.850.*", timeout: 30000}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: m5-work
+- openLink: "hammerline://select/artist/johannes-wessmark"
+- tapOn: {text: "Open", optional: true}
+- extendedWaitUntil: {visible: ".*A Veil of Foam.*", timeout: 30000}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: m6-artist

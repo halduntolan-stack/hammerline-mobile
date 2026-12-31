@@ -1,0 +1,69 @@
+appId: com.hammerline.app
+---
+# Dort dil: ana sayfa, muzayedeler, 47, lot, Select, giris. Yalniz bakar.
+- launchApp:
+    clearState: true
+- extendedWaitUntil: {visible: "Account", timeout: 60000}
+- tapOn: "Language"
+- extendedWaitUntil: {visible: "Français", timeout: 10000}
+- tapOn: "Français"
+- extendedWaitUntil: {visible: "Accueil", timeout: 10000}
+- takeScreenshot: fr-1-ana
+- tapOn: "Ventes"
+- extendedWaitUntil: {visible: ".*Ouverture dans.*", timeout: 30000}
+- takeScreenshot: fr-2-muzayedeler
+- openLink: "hammerline://lot/156"
+- tapOn: {text: "Open", optional: true}
+- extendedWaitUntil: {visible: "Ouverture dans", timeout: 30000}
+- takeScreenshot: fr-3-lot
+- tapOn: "Retour"
+- tapOn: "Sélection"
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: fr-4-select
+- tapOn: "Compte"
+- extendedWaitUntil: {visible: "Content de vous revoir", timeout: 15000}
+- takeScreenshot: fr-5-giris
+- tapOn: "Accueil"
+- extendedWaitUntil: {visible: "Ventes", timeout: 10000}
+- tapOn: "Langue"
+- extendedWaitUntil: {visible: "Deutsch", timeout: 10000}
+- tapOn: "Deutsch"
+- extendedWaitUntil: {visible: "Start", timeout: 10000}
+- takeScreenshot: de-1-ana
+- tapOn: "Auktionen"
+- extendedWaitUntil: {visible: ".*Beginnt in.*", timeout: 30000}
+- takeScreenshot: de-2-muzayedeler
+- openLink: "hammerline://lot/156"
+- tapOn: {text: "Open", optional: true}
+- extendedWaitUntil: {visible: "Beginnt in", timeout: 30000}
+- takeScreenshot: de-3-lot
+- tapOn: "Zurück"
+- tapOn: "Select"
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: de-4-select
+- tapOn: "Konto"
+- extendedWaitUntil: {visible: "Willkommen zurück", timeout: 15000}
+- takeScreenshot: de-5-giris
+- tapOn: "Start"
+- extendedWaitUntil: {visible: "Auktionen", timeout: 10000}
+- tapOn: "Sprache"
+- extendedWaitUntil: {visible: "Español", timeout: 10000}
+- tapOn: "Español"
+- extendedWaitUntil: {visible: "Inicio", timeout: 10000}
+- takeScreenshot: es-1-ana
+- tapOn: "Subastas"
+- extendedWaitUntil: {visible: ".*Abre en.*", timeout: 30000}
+- takeScreenshot: es-2-muzayedeler
+- openLink: "hammerline://lot/156"
+- tapOn: {text: "Open", optional: true}
+- extendedWaitUntil: {visible: "Abre en", timeout: 30000}
+- takeScreenshot: es-3-lot
+- tapOn: "Volver"
+- tapOn: "Selección"
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: es-4-select
+- tapOn: "Cuenta"
+- extendedWaitUntil: {visible: "Bienvenido de nuevo", timeout: 15000}
+- takeScreenshot: es-5-giris
+- tapOn: "Inicio"
+- extendedWaitUntil: {visible: "Subastas", timeout: 10000}
