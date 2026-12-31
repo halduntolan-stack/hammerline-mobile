@@ -39,7 +39,8 @@ export function LanguagePicker({ visible, onClose }: { visible: boolean; onClose
   const names: Record<Locale, string> = { en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español' };
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      {/* Not one element for the screen reader: otherwise the languages inside cannot be reached one by one. */}
+      <Pressable accessible={false} style={styles.backdrop} onPress={onClose}>
         <View style={styles.sheet} onStartShouldSetResponder={() => true}>
           <AppText variant="subtitle" color={Colors.cream} style={{ marginBottom: Spacing.md }}>
             {t('common.language')}
@@ -47,6 +48,9 @@ export function LanguagePicker({ visible, onClose }: { visible: boolean; onClose
           {locales.map((code) => (
             <Pressable
               key={code}
+              accessibilityRole="button"
+              accessibilityState={{ selected: locale === code }}
+              accessibilityLabel={names[code]}
               style={[styles.langRow, locale === code && styles.langRowActive]}
               onPress={() => {
                 setLocale(code);
