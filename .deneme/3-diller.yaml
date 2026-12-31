@@ -23,6 +23,7 @@ appId: com.hammerline.app
 - tapOn: "Compte"
 - extendedWaitUntil: {visible: "Content de vous revoir", timeout: 15000}
 - takeScreenshot: fr-5-giris
+- tapOn: "Retour"
 - tapOn: "Accueil"
 - extendedWaitUntil: {visible: "Ventes", timeout: 10000}
 - tapOn: "Langue"
@@ -44,6 +45,7 @@ appId: com.hammerline.app
 - tapOn: "Konto"
 - extendedWaitUntil: {visible: "Willkommen zurück", timeout: 15000}
 - takeScreenshot: de-5-giris
+- tapOn: "Zurück"
 - tapOn: "Start"
 - extendedWaitUntil: {visible: "Auktionen", timeout: 10000}
 - tapOn: "Sprache"
@@ -65,5 +67,6 @@ appId: com.hammerline.app
 - tapOn: "Cuenta"
 - extendedWaitUntil: {visible: "Bienvenido de nuevo", timeout: 15000}
 - takeScreenshot: es-5-giris
+- tapOn: "Volver"
 - tapOn: "Inicio"
 - extendedWaitUntil: {visible: "Subastas", timeout: 10000}

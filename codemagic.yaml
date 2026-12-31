@@ -105,7 +105,7 @@ workflows:
           xcrun simctl status_bar "$ID" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
           xcrun simctl install "$ID" build/sim/Build/Products/Release-iphonesimulator/*.app
           mkdir -p shots && cd shots; S=0
-          for F in 1-magaza 2-formlar 3-diller; do
+          for F in 4-select 3-diller; do
             echo "=== $F"
             if maestro --device "$ID" test ../.deneme/$F.yaml; then echo "GECTI $F"; else echo "KALDI $F"; S=1; xcrun simctl io "$ID" screenshot hata-$F.png; fi
           done
